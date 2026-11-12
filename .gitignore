@@ -9,3 +9,4 @@ tools/audio/.venv/
 tests/logs/
 __pycache__/
 .env
+tools/export_templates/

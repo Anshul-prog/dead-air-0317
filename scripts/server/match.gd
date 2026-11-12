@@ -228,7 +228,9 @@ func on_move(rec: PlayerRecord, pos: Vector3, yaw: float, pitch: float, flags: i
 	elif rec.state == Config.PState.INJURED:
 		max_speed = Config.injured_sprint_speed
 	# Token bucket of metres: tolerant of packet bursts, immune to speed hacks.
-	rec.move_budget = minf(rec.move_budget + max_speed * dt * 1.2, 2.5)
+	# The bucket size scales with the allowed speed so a downed player cannot spend
+	# a full sprint-sized burst.
+	rec.move_budget = minf(rec.move_budget + max_speed * dt * 1.2, maxf(0.4, max_speed * 0.42))
 	var delta := pos - rec.pos
 	var dist := Vector2(delta.x, delta.z).length()
 	if dist < 0.0005 and absf(delta.y) < 0.3:

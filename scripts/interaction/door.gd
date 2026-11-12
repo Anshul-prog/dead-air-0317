@@ -1,6 +1,8 @@
 class_name Door
 extends Interactable
 ## Sliding bulkhead door. Opening or closing it is loud. state: {open, locked}
+## Lock options (FacilityMap.DOORS): key (item id), power (auxiliary power), flag (any
+## GameState flag) + why (text shown while that flag is unset), locked, sealed.
 
 const WIDTH := 1.4
 const HEIGHT := 2.3
@@ -13,7 +15,7 @@ var _tween: Tween
 
 func _build() -> void:
 	state = {"open": bool(def.get("open", false)),
-		"locked": def.has("key") or bool(def.get("power", false)) or bool(def.get("locked", false)) or bool(def.get("sealed", false))}
+		"locked": def.has("key") or def.has("flag") or bool(def.get("power", false)) or bool(def.get("locked", false)) or bool(def.get("sealed", false))}
 	_leaf = Node3D.new()
 	add_child(_leaf)
 	_body = StaticBody3D.new()
@@ -60,6 +62,8 @@ func prompt(_my: Dictionary) -> String:
 			return "Unlock %s" % display_name
 		if def.get("power", false):
 			return "%s (No Power)" % display_name
+		if def.has("flag") and GameState.flag(StringName(def.flag)):
+			return "Unlock %s" % display_name
 		return "%s (Locked)" % display_name
 	return ("Close %s" if state.open else "Open %s") % display_name
 
@@ -74,9 +78,11 @@ func server_interact(rec: PlayerRecord, _arg: int, m: Node) -> void:
 			can_unlock = GameState.has_item(StringName(def.key))
 		elif def.get("power", false):
 			can_unlock = GameState.flag(&"power")
+		elif def.has("flag"):
+			can_unlock = GameState.flag(StringName(def.flag))
 		if not can_unlock:
 			m.emit_noise(global_position, 1.0, &"door_locked", rec.slot)
-			var why := "Needs power." if def.get("power", false) else "Locked."
+			var why := "Needs power." if def.get("power", false) else String(def.get("why", "Locked."))
 			m.notify(rec.slot, "%s: %s" % [display_name, why])
 			return
 		state.locked = false

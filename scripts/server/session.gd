@@ -33,6 +33,10 @@ func _ready() -> void:
 	_http = HTTPRequest.new()
 	_http.timeout = 4.0
 	add_child(_http)
+	# The backend answers 410 once it considers this session over: stop lingering.
+	_http.request_completed.connect(func(_result: int, code: int, _h: PackedStringArray, _b: PackedByteArray) -> void:
+		if code == 410 and phase != Phase.ENDED:
+			end_session("backend closed the session"))
 
 
 func now() -> float:

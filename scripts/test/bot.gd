@@ -34,6 +34,15 @@ var snapshots := 0
 var _send_accum := 0.0
 var _done := false
 var streaming := true                 # send c_move every tick while in a match
+# --- QA additions (additive; used by scenarios/qa_*.gd) ---
+var snap_players: Dictionary = {}     # slot -> [slot, pos, yaw, pitch, flags] from the latest snapshot
+var snap_first_msec := 0
+var snap_last_msec := 0
+var snap_gap_max_msec := 0
+var event_msec: Array[int] = []       # arrival time (ticks msec) of events[i]
+var state_history: Dictionary = {}    # slot -> Array of [msec, public state]
+var world_msec: Dictionary = {}       # id -> arrival time of the latest world state
+var match_starts := 0
 
 
 func _ready() -> void:
@@ -56,11 +65,15 @@ func _ready() -> void:
 	Net.lobby_updated.connect(func(l: Dictionary) -> void: lobby = l)
 	Net.match_started.connect(_on_match)
 	Net.snapshot.connect(_on_snapshot)
-	Net.world_state.connect(func(id: StringName, st: Dictionary) -> void: world[id] = st)
+	Net.world_state.connect(func(id: StringName, st: Dictionary) -> void:
+		world[id] = st
+		world_msec[id] = Time.get_ticks_msec())
 	Net.world_full.connect(func(states: Dictionary) -> void:
 		for id: Variant in states:
 			world[StringName(id)] = states[id])
-	Net.player_state.connect(func(s: int, d: Dictionary) -> void: players[s] = d)
+	Net.player_state.connect(func(s: int, d: Dictionary) -> void:
+		players[s] = d
+		_note_state(s, int(d.get("state", -1))))
 	Net.noise.connect(func(ev: Dictionary) -> void: noises.append(ev))
 	Net.event.connect(_on_event)
 	var scenario := String(args.bot)
@@ -99,6 +112,7 @@ func log_line(msg: String) -> void:
 # --- protocol plumbing ---------------------------------------------------------------------
 func _on_match(d: Dictionary) -> void:
 	match_data = d
+	match_starts += 1
 	in_match = true
 	pos = d.pos
 	yaw = float(d.get("yaw", 0.0))
@@ -107,12 +121,35 @@ func _on_match(d: Dictionary) -> void:
 		world[StringName(id)] = d.world[id]
 	for s: Variant in d.players:
 		players[int(s)] = d.players[s]
+		_note_state(int(s), int((d.players[s] as Dictionary).get("state", -1)))
+
+
+func _note_state(s: int, st: int) -> void:
+	if not state_history.has(s):
+		state_history[s] = []
+	var h: Array = state_history[s]
+	if h.is_empty() or int(h[-1][1]) != st:
+		h.append([Time.get_ticks_msec(), st])
+
+
+func reset_snap_stats() -> void:
+	snapshots = 0
+	snap_first_msec = 0
+	snap_last_msec = 0
+	snap_gap_max_msec = 0
 
 
 func _on_snapshot(_t: int, plist: Array, lst: Array) -> void:
 	snapshots += 1
+	var now_msec := Time.get_ticks_msec()
+	if snap_first_msec == 0:
+		snap_first_msec = now_msec
+	elif now_msec - snap_last_msec > snap_gap_max_msec:
+		snap_gap_max_msec = now_msec - snap_last_msec
+	snap_last_msec = now_msec
 	for p: Array in plist:
 		positions[int(p[0])] = p[1]
+		snap_players[int(p[0])] = p
 	listener = lst
 	if not lst.is_empty():
 		listener_seen_msec = Time.get_ticks_msec()
@@ -120,6 +157,7 @@ func _on_snapshot(_t: int, plist: Array, lst: Array) -> void:
 
 func _on_event(ev: StringName, d: Dictionary) -> void:
 	events.append([ev, d])
+	event_msec.append(Time.get_ticks_msec())
 	if ev == &"teleport":
 		if args.has("verbose"): log_line("teleport %s (was %s)" % [d.pos, pos])
 		pos = d.pos

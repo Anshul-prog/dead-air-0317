@@ -47,6 +47,8 @@ var _after_listen: int = State.INVESTIGATE
 var _victim: PlayerRecord = null
 var _attack_done := false
 var disabled := false
+## FacilityMap marker it restarts from after a team wipe (the story moves it per zone).
+var lair_marker := "listener_lair"
 
 
 func setup(p_match: ServerMatch, p_facility: Facility) -> void:
@@ -94,7 +96,7 @@ func load_save(d: Dictionary) -> void:
 	if bool(d.get("active", false)):
 		set_route(String(d.get("route", "")))
 		# After a team wipe it restarts from its lair, away from the checkpoint.
-		global_position = _snap(facility.marker("listener_lair"))
+		global_position = _snap(facility.marker(lair_marker))
 		_last_pos = global_position
 	else:
 		route_name = String(d.get("route", ""))
