@@ -1,0 +1,40 @@
+"""Story / level / puzzle cases: complete playthroughs to both endings and puzzle checks.
+
+All of them drive real headless clients through the real protocol; The Listener is
+switched off (--listener-off) so the runs are deterministic.
+"""
+from run_tests import CASES, bot
+
+# Solo, new game -> every objective -> Broadcast ending.
+CASES["story_broadcast"] = {
+    "server": ["--listener-off"],
+    "timeout": 520,
+    "bots": [bot("story_broadcast", "Solo", role=0, timeout=480)],
+}
+
+# Two bots co-operating (split fuse run, 4 s relay sync, joint decision) -> Silence ending.
+CASES["story_silence"] = {
+    "server": ["--listener-off"],
+    "timeout": 560,
+    "bots": [
+        bot("story_silence", "Lead", part="lead", role=0, expect=2, timeout=520),
+        bot("story_silence", "Follow", part="follow", role=1, expect=2, timeout=520),
+    ],
+}
+
+# Frequency console: wrong code rejected, timed hints (shortened), Analyst clue, right code.
+CASES["story_wrong_code"] = {
+    "server": ["--listener-off", "--start=frequency", "--hint-delay=3"],
+    "timeout": 120,
+    "bots": [bot("story_wrong_code", "Analyst", role=1, timeout=100)],
+}
+
+# Relay panels: arming only one of them times out after the 4 s team window and resets.
+CASES["story_sync_timeout"] = {
+    "server": ["--listener-off", "--start=relay"],
+    "timeout": 120,
+    "bots": [
+        bot("story_sync_timeout", "Lead", part="lead", role=0, expect=2, timeout=100),
+        bot("story_sync_timeout", "Follow", part="follow", role=1, expect=2, timeout=100),
+    ],
+}

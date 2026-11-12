@@ -54,7 +54,7 @@ func can_interact(_rec: PlayerRecord, _m2: Node) -> bool:
 
 
 ## Seconds the pair has, decided when the first panel is armed.
-static func window_for(m: Node) -> float:
+func window_for(m: Node) -> float:
 	var living := 0
 	for rec: PlayerRecord in m.session.connected_records():
 		if rec.alive():

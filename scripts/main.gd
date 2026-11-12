@@ -86,7 +86,7 @@ func _run_server(args: Dictionary) -> void:
 	s.name = "Session"
 	s.port = int(args.get("port", Config.DEFAULT_PORT))
 	s.session_id = String(args.get("session", OS.get_environment("DEADAIR_SESSION_ID")))
-	s.invite_code = String(args.get("code", ""))
+	s.invite_code = String(args.get("code", OS.get_environment("DEADAIR_INVITE_CODE")))
 	s.secret = OS.get_environment("DEADAIR_TICKET_SECRET")
 	s.server_key = OS.get_environment("DEADAIR_SERVER_API_KEY")
 	s.backend_url = String(args.get("backend", ""))

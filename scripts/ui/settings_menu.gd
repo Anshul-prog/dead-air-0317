@@ -60,8 +60,9 @@ func _ready() -> void:
 	var hint := UI.label("Changes are saved automatically.", 15, UI.FAINT)
 	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	foot.add_child(hint)
-	_show_tab(0)
-	_tab_buttons[0].grab_focus.call_deferred()
+	# Developer aid for layout screenshots: --settings-tab=0..3
+	_show_tab(clampi(int(Config.cmd_args().get("settings-tab", 0)), 0, TABS.size() - 1))
+	_tab_buttons[_tab].grab_focus.call_deferred()
 
 
 # --- pages -----------------------------------------------------------------------------

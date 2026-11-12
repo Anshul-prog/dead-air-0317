@@ -195,7 +195,7 @@ class LocalProcessAllocator(Allocator):
         sid = session.id
         port = self.pool.acquire(sid, probe=True)
         try:
-            self._spawn(sid, port)
+            self._spawn(sid, port, str(getattr(session, "code", "") or ""))
         except Exception as exc:
             self.pool.release(sid)
             log.error("failed to start game server for session %s: %s", sid, type(exc).__name__)
@@ -236,7 +236,7 @@ class LocalProcessAllocator(Allocator):
             backend_url=s.backend_url,
         )
 
-    def _spawn(self, sid: str, port: int) -> None:
+    def _spawn(self, sid: str, port: int, code: str = "") -> None:
         cmd = self.build_command(sid, port)
         self.log_dir.mkdir(parents=True, exist_ok=True)
         env = dict(os.environ)
@@ -244,6 +244,7 @@ class LocalProcessAllocator(Allocator):
         env["DEADAIR_TICKET_SECRET"] = self.settings.ticket_secret
         env["DEADAIR_SERVER_API_KEY"] = self.settings.server_api_key
         env["DEADAIR_SESSION_ID"] = sid
+        env["DEADAIR_INVITE_CODE"] = code   # shown in the in-game lobby
         logfile = open(self.log_dir / f"{sid}.log", "ab")
         kwargs: dict[str, Any] = dict(
             stdin=subprocess.DEVNULL, stdout=logfile, stderr=subprocess.STDOUT, env=env

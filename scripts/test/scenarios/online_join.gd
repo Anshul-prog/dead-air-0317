@@ -7,7 +7,8 @@ extends BotScenario
 ##   --expect-reject=<text>     the server must refuse us with a reason containing <text>
 ##   --reconnect=1              we are returning: welcome.reconnect must be true and,
 ##                              with --expect-slot=S, we must get slot S back
-##   --lobby-only=1             stop after the lobby shows --expect players (never readies)
+##   --lobby-only=1             stop after the lobby shows --expect players; stays not ready
+##                              unless --ready=1 (with --role=0..3)
 ##   --stop-file=<path>         after success stay in the match until this file exists
 ##   --drop-file=<path>         like --stop-file but drop the connection WITHOUT leaving
 ##                              (simulated crash; the server keeps our slot)
@@ -38,6 +39,8 @@ func run() -> void:
 		if a.has("expect-slot"):
 			await check(bot.slot == int(a["expect-slot"]), "got slot %d back, expected slot %s" % [bot.slot, a["expect-slot"]])
 	if a.has("lobby-only"):
+		if a.has("role") or a.has("ready"):
+			Net.c_lobby_set.rpc_id(1, int(a.get("role", bot.slot % 4)), a.has("ready"))
 		await check(await bot.wait_until(func() -> bool: return (bot.lobby.get("players", []) as Array).size() >= expect, 30.0),
 			"lobby lists %d players, expected %d" % [(bot.lobby.get("players", []) as Array).size(), expect])
 		detail = "slot %d, lobby with %d players" % [bot.slot, (bot.lobby.get("players", []) as Array).size()]
