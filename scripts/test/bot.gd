@@ -121,6 +121,7 @@ func _on_snapshot(_t: int, plist: Array, lst: Array) -> void:
 func _on_event(ev: StringName, d: Dictionary) -> void:
 	events.append([ev, d])
 	if ev == &"teleport":
+		if args.has("verbose"): log_line("teleport %s (was %s)" % [d.pos, pos])
 		pos = d.pos
 
 

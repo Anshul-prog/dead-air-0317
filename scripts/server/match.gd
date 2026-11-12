@@ -151,6 +151,7 @@ func on_player_removed(rec: PlayerRecord) -> void:
 
 # --- replication helpers -------------------------------------------------------------------
 func push_world(item: Interactable) -> void:
+	item.apply_state(false)   # the server's own colliders must follow the state too
 	for peer_id: int in session.by_peer:
 		Net.s_world_state.rpc_id(peer_id, item.id, item.state)
 

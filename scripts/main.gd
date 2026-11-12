@@ -50,10 +50,33 @@ func _ready() -> void:
 	Net.match_started.connect(_on_match_started)
 	Net.event.connect(_on_event)
 	show_menu()
+	if args.has("screenshot"):
+		_screenshot_run(args)
+	if args.has("autosolo"):
+		start_solo(false)
 	if args.has("connect"):
 		# Developer shortcut: --connect=host:port joins a --no-auth server directly.
 		var hp := String(args.connect).split(":")
 		join(hp[0], int(hp[1]) if hp.size() > 1 else Config.DEFAULT_PORT, "", "")
+
+
+## Developer / QA aid: --screenshot=<png path> [--shot-delay=sec] [--shot-pos=x,z] [--shot-yaw=deg]
+## saves the rendered frame and quits. Used to review visuals without a human at the keyboard.
+func _screenshot_run(args: Dictionary) -> void:
+	await get_tree().create_timer(float(args.get("shot-delay", 8.0))).timeout
+	if game != null and args.has("shot-pos"):
+		var xy := String(args["shot-pos"]).split(",")
+		var p: Node3D = game.get(&"player")
+		p.global_position = Vector3(float(xy[0]), 0.05, float(xy[1]))
+		p.call(&"set_look", deg_to_rad(float(args.get("shot-yaw", 0.0))), deg_to_rad(float(args.get("shot-pitch", 0.0))))
+		p.set_physics_process(false)
+		(p.get(&"light") as Node3D).global_transform = (p.get(&"camera") as Node3D).global_transform
+		await get_tree().create_timer(1.5).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(String(args.screenshot))
+	_hard_close()
+	await get_tree().create_timer(0.3).timeout
+	get_tree().quit()
 
 
 # --- dedicated server -----------------------------------------------------------------

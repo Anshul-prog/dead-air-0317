@@ -113,7 +113,7 @@ const CHECKPOINTS: Dictionary = {
 
 ## Listener patrol routes: route id -> cells. And named single cells.
 const PATROLS: Dictionary = {
-	"admin": [[15, 9], [25, 9], [23, 6], [20, 12], [16, 5], [26, 15], [21, 15], [16, 12]],
+	"admin": [[21, 15], [20, 12], [25, 9], [23, 6], [16, 5], [15, 9], [16, 12], [26, 15]],
 	"admin_powered": [[25, 12], [26, 15], [21, 15], [20, 11], [15, 9], [25, 9], [31, 9], [30, 14]],
 }
 const MARKERS: Dictionary = {
