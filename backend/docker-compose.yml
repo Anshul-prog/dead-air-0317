@@ -1,0 +1,72 @@
+# DEAD AIR: 03:17 - backend + PostgreSQL (+ one externally built game server).
+#
+# Nothing here is deployed anywhere; this file describes how to run the stack on a host you provide.
+#
+#   cp .env.example .env    # then set real secrets (see docs/SERVER_ADMIN.md)
+#   docker compose up -d --build                      # backend + postgres
+#   docker compose --profile gameserver up -d         # ... plus the game server below
+#
+# `deadair-server` is NOT built by this backend directory. It is a separate image that must be
+# built from the Godot Linux dedicated-server export (see docs/SERVER_ADMIN.md, "Game server image").
+# Until that image exists, only `backend` and `postgres` can be started.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: deadair
+      POSTGRES_USER: deadair
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - deadair-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U deadair -d deadair"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: .
+    image: deadair-backend:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DEADAIR_ENV: production
+      DATABASE_URL: postgresql+psycopg2://deadair:${POSTGRES_PASSWORD}@postgres:5432/deadair
+      DEADAIR_TICKET_SECRET: ${DEADAIR_TICKET_SECRET:?set DEADAIR_TICKET_SECRET in .env}
+      DEADAIR_SERVER_API_KEY: ${DEADAIR_SERVER_API_KEY:?set DEADAIR_SERVER_API_KEY in .env}
+      DEADAIR_PUBLIC_HOST: ${DEADAIR_PUBLIC_HOST:?set DEADAIR_PUBLIC_HOST in .env}
+      # The backend container cannot spawn Godot processes, so it hands out the
+      # externally managed game server(s) listed here.
+      DEADAIR_ALLOCATOR: static
+      DEADAIR_STATIC_SERVERS: ${DEADAIR_STATIC_SERVERS:?set DEADAIR_STATIC_SERVERS in .env}
+      DEADAIR_BACKEND_URL: http://backend:8317
+    ports:
+      - "8317:8317"   # put a TLS-terminating reverse proxy in front of this for real deployments
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8317/health', timeout=2).status == 200 else 1)"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  deadair-server:
+    # Built separately from the Godot Linux export - see the note at the top of this file.
+    image: deadair-server:latest
+    profiles: ["gameserver"]
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      DEADAIR_TICKET_SECRET: ${DEADAIR_TICKET_SECRET}
+      DEADAIR_SERVER_API_KEY: ${DEADAIR_SERVER_API_KEY}
+    command: ["--server", "--port=24500", "--backend=http://backend:8317"]
+    ports:
+      - "24500:24500/udp"
+
+volumes:
+  deadair-pgdata:

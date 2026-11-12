@@ -1,0 +1,11 @@
+.godot/
+tools/godot/
+*.tmp
+build/
+backend/.venv/
+backend/logs/
+backend/*.db
+tools/audio/.venv/
+tests/logs/
+__pycache__/
+.env

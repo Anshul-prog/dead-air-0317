@@ -1,0 +1,29 @@
+{
+  "secret": "test-vector-secret-03:17",
+  "payload": {
+    "sid": "11111111-2222-4333-8444-555555555555",
+    "pid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "name": "Radio Host",
+    "exp": 2000000000,
+    "owner": true
+  },
+  "payload_json": "{\"sid\":\"11111111-2222-4333-8444-555555555555\",\"pid\":\"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee\",\"name\":\"Radio Host\",\"exp\":2000000000,\"owner\":true}",
+  "payload_b64": "eyJzaWQiOiIxMTExMTExMS0yMjIyLTQzMzMtODQ0NC01NTU1NTU1NTU1NTUiLCJwaWQiOiJhYWFhYWFhYS1iYmJiLTRjY2MtOGRkZC1lZWVlZWVlZWVlZWUiLCJuYW1lIjoiUmFkaW8gSG9zdCIsImV4cCI6MjAwMDAwMDAwMCwib3duZXIiOnRydWV9",
+  "sig": "7fc0920d740b154bc1543d2ab07b4dda793f0cadb71ba798a126cf2f83de4f47",
+  "ticket": "eyJzaWQiOiIxMTExMTExMS0yMjIyLTQzMzMtODQ0NC01NTU1NTU1NTU1NTUiLCJwaWQiOiJhYWFhYWFhYS1iYmJiLTRjY2MtOGRkZC1lZWVlZWVlZWVlZWUiLCJuYW1lIjoiUmFkaW8gSG9zdCIsImV4cCI6MjAwMDAwMDAwMCwib3duZXIiOnRydWV9.7fc0920d740b154bc1543d2ab07b4dda793f0cadb71ba798a126cf2f83de4f47",
+  "description": "DEAD AIR join ticket test vector. ticket = payload_b64 + '.' + sig; payload_b64 = urlsafe base64 of payload_json without '=' padding; sig = lowercase hex HMAC-SHA256(key=secret utf-8, message=payload_b64 ascii). exp is 2033-05-18T03:33:20Z so the vector verifies as not expired.",
+  "unicode_vector": {
+    "secret": "test-vector-secret-03:17",
+    "payload": {
+      "sid": "11111111-2222-4333-8444-555555555555",
+      "pid": "99999999-8888-4777-8666-555555555555",
+      "name": "Zoë Ørsted",
+      "exp": 2000000000,
+      "owner": false
+    },
+    "payload_json": "{\"sid\":\"11111111-2222-4333-8444-555555555555\",\"pid\":\"99999999-8888-4777-8666-555555555555\",\"name\":\"Zoë Ørsted\",\"exp\":2000000000,\"owner\":false}",
+    "payload_b64": "eyJzaWQiOiIxMTExMTExMS0yMjIyLTQzMzMtODQ0NC01NTU1NTU1NTU1NTUiLCJwaWQiOiI5OTk5OTk5OS04ODg4LTQ3NzctODY2Ni01NTU1NTU1NTU1NTUiLCJuYW1lIjoiWm_DqyDDmHJzdGVkIiwiZXhwIjoyMDAwMDAwMDAwLCJvd25lciI6ZmFsc2V9",
+    "sig": "547e017e602fc419082a475f7d24b348b4e52c877b2ac662dcad49a5558626e2",
+    "ticket": "eyJzaWQiOiIxMTExMTExMS0yMjIyLTQzMzMtODQ0NC01NTU1NTU1NTU1NTUiLCJwaWQiOiI5OTk5OTk5OS04ODg4LTQ3NzctODY2Ni01NTU1NTU1NTU1NTUiLCJuYW1lIjoiWm_DqyDDmHJzdGVkIiwiZXhwIjoyMDAwMDAwMDAwLCJvd25lciI6ZmFsc2V9.547e017e602fc419082a475f7d24b348b4e52c877b2ac662dcad49a5558626e2"
+  }
+}
