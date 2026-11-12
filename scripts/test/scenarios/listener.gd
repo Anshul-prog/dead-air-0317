@@ -47,6 +47,7 @@ func run() -> void:
 	await check(int(bot.my().get("state", 0)) == Config.PState.NORMAL, "silent player was attacked during search")
 
 	# 4. Sprinting back and forth: it comes for the noise, escalates to HUNT and attacks.
+	Net.c_chat.rpc_id(1, "/listener_here")   # within earshot, so the outcome is not patrol-luck
 	var a: Vector3 = bot.cell(14, 9)
 	var b: Vector3 = bot.cell(18, 9)
 	var t0 := Time.get_ticks_msec()

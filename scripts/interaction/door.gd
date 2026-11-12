@@ -101,9 +101,13 @@ func force_open(m: Node) -> bool:
 	if state.open:
 		return true
 	if state.locked:
-		return false
+		# Powered doors stay flagged locked until somebody first uses them; once
+		# power is on they are no obstacle to it either.
+		if not (def.get("power", false) and GameState.flag(&"power")) or def.get("sealed", false):
+			return false
+		state.locked = false
 	state.open = true
-	m.emit_noise(global_position, 0.8, &"door", -1)
+	m.emit_noise(global_position, 0.8, &"door", -2)   # -2 = The Listener itself (it ignores its own noise)
 	m.push_world(self)
 	return true
 

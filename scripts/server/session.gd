@@ -50,6 +50,34 @@ func log_line(msg: String) -> void:
 # --- connections ----------------------------------------------------------------------
 func _on_peer_connected(peer_id: int) -> void:
 	pending[peer_id] = now()
+	# Slot-exhaustion defence: keep only the newest few unauthenticated sockets.
+	while pending.size() > Config.max_pending:
+		var oldest := -1
+		for id: int in pending:
+			if oldest < 0 or float(pending[id]) < float(pending[oldest]):
+				oldest = id
+		pending.erase(oldest)
+		if _peer_alive(oldest):
+			Net.peer.disconnect_peer(oldest, true)
+
+
+## A peer sent an RPC with the wrong argument types. Unauthenticated: drop it at
+## once. Authenticated: count heavy strikes; persistent junk gets the player kicked.
+func on_malformed(peer_id: int) -> void:
+	if pending.has(peer_id):
+		pending.erase(peer_id)
+		if _peer_alive(peer_id):
+			Net.peer.disconnect_peer(peer_id, true)
+		return
+	var rec: PlayerRecord = by_peer.get(peer_id)
+	if rec == null:
+		return
+	rec.limiter.strikes += 20
+	if rec.limiter.strikes > 400:
+		log_line("kicking %s for malformed traffic" % rec.name)
+		by_peer.erase(peer_id)
+		Net.peer.disconnect_peer(peer_id)
+		_handle_drop(rec, false)
 
 
 func _on_peer_disconnected(peer_id: int) -> void:

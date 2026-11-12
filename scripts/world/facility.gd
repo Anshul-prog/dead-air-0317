@@ -63,7 +63,9 @@ func bake_navigation() -> void:
 	var nm := NavigationMesh.new()
 	nm.cell_size = 0.25
 	nm.cell_height = 0.25
-	nm.agent_radius = 0.5
+	# One 0.25 m voxel: door gaps are 1.4 m, and a larger radius (eroded as 2 voxels
+	# per side) closed every doorway, cutting the navmesh into isolated rooms.
+	nm.agent_radius = 0.25
 	nm.agent_height = 2.0
 	nm.agent_max_climb = 0.25
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS

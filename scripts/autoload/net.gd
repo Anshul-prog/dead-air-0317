@@ -45,8 +45,9 @@ func _ready() -> void:
 func start_server(port: int, bind_ip: String = "*") -> Error:
 	peer = ENetMultiplayerPeer.new()
 	peer.set_bind_ip(bind_ip)
-	# A few spare connection slots so a 5th joiner gets a clean "full" rejection.
-	var err := peer.create_server(port, Config.MAX_PLAYERS + 4)
+	# Far more sockets than players: unauthenticated peers are capped and evicted by the
+	# session, so they can never use up the slots honest players need.
+	var err := peer.create_server(port, Config.max_connections)
 	if err != OK:
 		peer = null
 		return err
@@ -94,14 +95,33 @@ func _srv() -> bool:
 
 
 # --- client -> server ---------------------------------------------------------------
-@rpc("any_peer", "call_remote", "reliable")
-func c_hello(ticket: String, display_name: String, client_id: String, proto: int) -> void:
-	if _srv(): session.on_hello(_sender(), ticket, display_name, client_id, proto)
+# Parameters are deliberately untyped: a typed parameter makes the engine reject a
+# malformed call before any script runs (no rate limiting, two log lines per packet).
+# _args() validates the types itself and reports junk to the session, which counts
+# strikes and disconnects the sender.
+func _args(values: Array, types: Array) -> bool:
+	if not _srv():
+		return false
+	for i in types.size():
+		var t := typeof(values[i])
+		var want: int = types[i]
+		var ok := t == want or (want == TYPE_FLOAT and t == TYPE_INT) 			or (want == TYPE_STRING_NAME and t == TYPE_STRING) or (want == TYPE_STRING and t == TYPE_STRING_NAME)
+		if not ok:
+			session.on_malformed(_sender())
+			return false
+	return true
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func c_lobby_set(role: int, ready: bool) -> void:
-	if _srv(): session.on_lobby_set(_sender(), role, ready)
+func c_hello(ticket = null, display_name = null, client_id = null, proto = null) -> void:
+	if _args([ticket, display_name, client_id, proto], [TYPE_STRING, TYPE_STRING, TYPE_STRING, TYPE_INT]):
+		session.on_hello(_sender(), ticket, display_name, client_id, proto)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_lobby_set(role = null, ready = null) -> void:
+	if _args([role, ready], [TYPE_INT, TYPE_BOOL]):
+		session.on_lobby_set(_sender(), role, ready)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -110,18 +130,21 @@ func c_lobby_start() -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func c_move(pos: Vector3, yaw: float, pitch: float, flags: int) -> void:
-	if _srv(): session.on_move(_sender(), pos, yaw, pitch, flags)
+func c_move(pos = null, yaw = null, pitch = null, flags = null) -> void:
+	if _args([pos, yaw, pitch, flags], [TYPE_VECTOR3, TYPE_FLOAT, TYPE_FLOAT, TYPE_INT]):
+		session.on_move(_sender(), pos, float(yaw), float(pitch), flags)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func c_interact(id: StringName, arg: int) -> void:
-	if _srv(): session.on_action(_sender(), &"interact", [id, arg])
+func c_interact(id = null, arg = null) -> void:
+	if _args([id, arg], [TYPE_STRING_NAME, TYPE_INT]):
+		session.on_action(_sender(), &"interact", [StringName(id), arg])
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func c_throw(dir: Vector3) -> void:
-	if _srv(): session.on_action(_sender(), &"throw", [dir])
+func c_throw(dir = null) -> void:
+	if _args([dir], [TYPE_VECTOR3]):
+		session.on_action(_sender(), &"throw", [dir])
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -130,8 +153,9 @@ func c_decoy() -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func c_revive(target_slot: int, active: bool) -> void:
-	if _srv(): session.on_action(_sender(), &"revive", [target_slot, active])
+func c_revive(target_slot = null, active = null) -> void:
+	if _args([target_slot, active], [TYPE_INT, TYPE_BOOL]):
+		session.on_action(_sender(), &"revive", [target_slot, active])
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -140,18 +164,21 @@ func c_call_help() -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func c_ping(pos: Vector3, kind: int) -> void:
-	if _srv(): session.on_action(_sender(), &"ping", [pos, kind])
+func c_ping(pos = null, kind = null) -> void:
+	if _args([pos, kind], [TYPE_VECTOR3, TYPE_INT]):
+		session.on_action(_sender(), &"ping", [pos, kind])
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func c_quick_msg(index: int) -> void:
-	if _srv(): session.on_action(_sender(), &"quick_msg", [index])
+func c_quick_msg(index = null) -> void:
+	if _args([index], [TYPE_INT]):
+		session.on_action(_sender(), &"quick_msg", [index])
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func c_chat(text: String) -> void:
-	if _srv(): session.on_action(_sender(), &"chat", [text])
+func c_chat(text = null) -> void:
+	if _args([text], [TYPE_STRING]):
+		session.on_action(_sender(), &"chat", [text])
 
 
 @rpc("any_peer", "call_remote", "reliable")

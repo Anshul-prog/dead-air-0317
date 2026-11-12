@@ -242,17 +242,18 @@ const OBJECTS: Array[Dictionary] = [
 ## Team spawn cells (one per slot) for a fresh match.
 const SPAWN_CELLS: Array = [[3, 2], [4, 2], [5, 2], [4, 3]]
 
-## Checkpoint id -> [cell for slot 0, 1, 2, 3].
+## Checkpoint id -> [cell for slot 0, 1, 2, 3]. Spawn cells are kept off the patrol
+## routes below (The Listener attacks by touch, so nobody may respawn in its path).
 const CHECKPOINTS: Dictionary = {
 	"start": [[3, 2], [4, 2], [5, 2], [4, 3]],
 	"reception": [[3, 8], [4, 8], [3, 9], [4, 9]],
 	"admin": [[14, 9], [15, 9], [16, 9], [17, 9]],
 	"power": [[23, 12], [24, 12], [23, 13], [24, 13]],
-	"research": [[36, 9], [37, 9], [35, 9], [38, 9]],
-	"recording": [[37, 12], [38, 12], [37, 13], [38, 13]],
+	"research": [[33, 9], [32, 9], [31, 9], [30, 10]],
+	"recording": [[36, 12], [37, 12], [36, 13], [37, 13]],
 	"signal": [[55, 17], [54, 18], [53, 18], [52, 18]],
-	"frequency": [[40, 21], [41, 21], [40, 22], [41, 22]],
-	"chamber": [[41, 29], [42, 29], [43, 29], [42, 30]],
+	"frequency": [[39, 22], [40, 22], [40, 23], [41, 23]],
+	"chamber": [[41, 29], [42, 29], [43, 29], [40, 29]],
 }
 
 ## Listener patrol routes: route id -> cells. And named single cells.
@@ -260,13 +261,13 @@ const PATROLS: Dictionary = {
 	"admin": [[21, 15], [20, 12], [25, 9], [23, 6], [16, 5], [15, 9], [16, 12], [26, 15]],
 	"admin_powered": [[25, 12], [26, 15], [21, 15], [20, 11], [15, 9], [25, 9], [31, 9], [30, 14]],
 	# Zone 3 before the archive is released: loud concourse, east spine, quiet baffle, offices.
-	"research": [[44, 9], [55, 9], [55, 13], [55, 4], [47, 2], [38, 5], [37, 9], [52, 5]],
+	"research": [[44, 9], [55, 9], [55, 13], [55, 4], [47, 2], [38, 5], [41, 9], [52, 5]],
 	# Zone 3 once the archive is open: adds the archive / server room loop and the lab.
-	"research_open": [[39, 12], [48, 12], [55, 13], [55, 5], [46, 2], [38, 5], [41, 9], [46, 6], [53, 9]],
-	"signal": [[42, 18], [34, 21], [41, 21], [49, 21], [53, 18], [46, 18], [31, 18]],
-	"signal_relay": [[42, 22], [42, 26], [49, 21], [50, 18], [34, 18], [35, 21]],
+	"research_open": [[41, 12], [48, 12], [55, 13], [55, 5], [46, 2], [38, 5], [41, 9], [46, 6], [53, 9]],
+	"signal": [[42, 18], [34, 21], [43, 20], [49, 21], [50, 18], [46, 18], [31, 18]],
+	"signal_relay": [[43, 21], [42, 26], [49, 21], [50, 18], [34, 18], [35, 21]],
 	# Zone 5: a tight loop around the transmitter.
-	"chamber": [[38, 30], [46, 30], [46, 35], [42, 35], [38, 35], [42, 31]],
+	"chamber": [[38, 32], [46, 32], [46, 35], [42, 35], [38, 35]],
 }
 const MARKERS: Dictionary = {
 	"listener_spawn": [26, 15],

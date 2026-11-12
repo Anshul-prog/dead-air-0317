@@ -305,7 +305,10 @@ func _move(speed: float, delta: float) -> bool:
 	var dir := next - global_position
 	dir.y = 0.0
 	if dir.length_squared() < 0.0004:
-		return false
+		# The path's next point is where it already stands (unreachable target):
+		# never wait here forever.
+		_stuck_time += delta
+		return _stuck_time > 1.0
 	dir = dir.normalized()
 	# Doors: push through unlocked ones, give up at locked ones.
 	var door := facility.door_at(global_position + dir * 1.1)

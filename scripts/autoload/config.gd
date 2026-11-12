@@ -44,7 +44,9 @@ var crouch_eye_height := 0.95
 # --- Networking ---------------------------------------------------------------
 var snapshot_hz := 20.0
 var move_send_hz := 30.0
-var auth_timeout := 6.0
+var auth_timeout := 3.0
+var max_connections := 32          # ENet sockets (players + not-yet-authenticated)
+var max_pending := 8               # unauthenticated sockets kept at once; oldest is evicted
 var reconnect_window := 120.0
 var empty_lobby_timeout := 300.0
 var lobby_countdown := 5.0

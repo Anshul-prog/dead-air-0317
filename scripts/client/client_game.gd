@@ -84,27 +84,39 @@ func _build_environment() -> void:
 	var q := int(Settings.get_value("quality"))
 	_env = Environment.new()
 	_env.background_mode = Environment.BG_COLOR
-	_env.background_color = Color(0.004, 0.006, 0.01)
+	_env.background_color = Color(0.012, 0.018, 0.03)
+	# Cold, low ambient fill: keeps corridors navigable without flattening the light pools.
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = Color(0.32, 0.42, 0.5)
-	_env.ambient_light_energy = 0.09
+	_env.ambient_light_color = Color(0.36, 0.46, 0.58)
+	_env.ambient_light_energy = 0.8
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	_env.tonemap_exposure = 1.05
+	_env.tonemap_exposure = 1.2
+	_env.tonemap_white = 6.0
 	_env.glow_enabled = true
-	_env.glow_intensity = 0.5
-	_env.glow_bloom = 0.05
+	_env.glow_intensity = 0.7
+	_env.glow_strength = 1.0
+	_env.glow_bloom = 0.08
+	_env.glow_hdr_threshold = 0.9
+	_env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	_env.fog_enabled = true
-	_env.fog_light_color = Color(0.05, 0.08, 0.09)
-	_env.fog_density = 0.022
+	_env.fog_light_color = Color(0.06, 0.09, 0.11)
+	_env.fog_density = 0.016
+	_env.fog_sky_affect = 1.0
 	_env.volumetric_fog_enabled = q >= 1
-	_env.volumetric_fog_density = 0.018
-	_env.volumetric_fog_albedo = Color(0.7, 0.8, 0.85)
-	_env.volumetric_fog_length = 40.0
+	_env.volumetric_fog_density = 0.01
+	_env.volumetric_fog_albedo = Color(0.55, 0.65, 0.72)
+	_env.volumetric_fog_emission = Color(0.01, 0.015, 0.02)
+	_env.volumetric_fog_anisotropy = 0.45
+	_env.volumetric_fog_length = 30.0
+	_env.volumetric_fog_detail_spread = 2.0
 	_env.ssao_enabled = q >= 1
-	_env.ssao_intensity = 1.6
+	_env.ssao_radius = 1.4
+	_env.ssao_intensity = 2.2
+	_env.ssao_power = 1.6
+	_env.ssao_detail = 0.6
 	_env.adjustment_enabled = true
-	_env.adjustment_saturation = 0.82
-	_env.adjustment_contrast = 1.06
+	_env.adjustment_saturation = 0.86
+	_env.adjustment_contrast = 1.08
 	var we := WorldEnvironment.new()
 	we.environment = _env
 	add_child(we)

@@ -39,7 +39,10 @@ func debug_jump(step_id: String) -> void:
 		if index < StoryData.STEPS.size():
 			GameState.set_objective(StringName(StoryData.STEPS[index].id))
 		for action: Array in step.get("then", []):
-			_run(action)
+			# Skipped steps must not replay their world noises: the Listener would
+			# go and investigate sounds that happened "in the past".
+			if String(action[0]) not in ["listener_hear", "noise", "line"]:
+				_run(action)
 	_reset_step_clock()
 	# Doors the team would have unlocked on the way are unlocked (not opened), so
 	# The Listener can follow its route exactly as it could in a real playthrough.
@@ -59,6 +62,13 @@ func debug_jump(step_id: String) -> void:
 	# Put the team at the newest checkpoint reached.
 	for rec in m.session.all_records():
 		m._place(rec, String(GameState.data.checkpoint))
+	# ...and an awake Listener at its current lair, as after a checkpoint restore, rather
+	# than walking in from the station's far end straight through the team's spawn.
+	var l: ListenerAI = m.listener
+	if l != null and l.state != ListenerAI.State.DORMANT:
+		l.global_position = l._snap(m.facility.marker(l.lair_marker))
+		l._last_pos = l.global_position
+		l._enter(ListenerAI.State.PATROL)
 
 
 func _grant(cond: Array) -> void:

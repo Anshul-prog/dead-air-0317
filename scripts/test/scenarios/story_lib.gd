@@ -21,9 +21,10 @@ func go(cells: Array, speed: float = SPEED) -> void:
 
 ## Waits for the objective to become `id`.
 func expect_obj(id: String, timeout: float = 8.0) -> void:
-	var ok: bool = await bot.wait_until(func() -> bool: return obj() == id, timeout)
+	# In co-op a teammate may already have pushed the story past `id`: that still counts.
+	var ok: bool = await bot.wait_until(func() -> bool: return obj() == id or (GameState.data.done as Array).has(id), timeout)
 	await check(ok, "objective is '%s', expected '%s'" % [obj(), id])
-	say("objective -> %s" % id)
+	say("objective -> %s%s" % [id, "" if obj() == id else " (already passed, now %s)" % obj()])
 
 
 func expect_checkpoint(id: String) -> void:

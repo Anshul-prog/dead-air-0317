@@ -38,3 +38,20 @@ CASES["story_sync_timeout"] = {
         bot("story_sync_timeout", "Follow", part="follow", role=1, expect=2, timeout=100),
     ],
 }
+
+# The Listener, awake, on the new routes with a silent player (60 s minimum each).
+CASES["story_listener_research"] = {
+    "server": ["--start=labkey", "--debug-listener"],
+    "timeout": 260,
+    "bots": [bot("story_listener_patrol", "Quiet", route="research", secs=200, timeout=240)],
+}
+CASES["story_listener_signal"] = {
+    "server": ["--start=txpower", "--debug-listener"],
+    "timeout": 200,
+    "bots": [bot("story_listener_patrol", "Quiet", route="signal", secs=150, timeout=180)],
+}
+CASES["story_listener_chamber"] = {
+    "server": ["--start=arm", "--debug-listener"],
+    "timeout": 200,
+    "bots": [bot("story_listener_patrol", "Quiet", route="chamber", secs=150, timeout=180)],
+}

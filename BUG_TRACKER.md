@@ -1,0 +1,81 @@
+# DEAD AIR: 03:17 - BUG TRACKER (independent QA)
+
+Severity: Critical (crash / data loss / security break) - High (feature broken, exploit) -
+Medium (wrong behaviour with workaround, robustness) - Low (cosmetic, logging, hardening).
+Entries are appended as they are found; see the index at the end of the file.
+
+---
+
+## BUG-001 - Server kept door colliders closed after a door was opened
+- Severity: High - Status: **Fixed** (before QA started; recorded for history)
+- System: server replication - scripts/server/match.gd `push_world()` (now line 153-156)
+- Found by: the `noise` scenario (stage 4-6: walk through door_1 after opening it)
+- Steps: `python tests/run_tests.py noise`
+- Expected: after `door_1` is opened the server lets players walk through the doorway.
+- Actual (before the fix): `push_world()` replicated the state to clients but never applied it
+  on the server, so the server-side door collider stayed closed; `_blocked()` kept
+  rejecting the move and the player was corrected back at every opened doorway.
+- Fix: `push_world()` now calls `item.apply_state(false)` before replicating.
+- QA verification: `noise`, `qa_interact`, `qa_puzzle` walk through opened doors with 0 corrections.
+
+## BUG-002 - Malformed RPCs bypass the rate limiter; a peer can spam them forever
+- Severity: Medium - Status: Open - Type: functional / hardening
+- System: networking - scripts/autoload/net.gd:97-164 (typed `c_*` RPC signatures),
+  scripts/server/session.gd:207-218 (`_rec()` is the only place strikes are counted)
+- Steps: `python tests/run_tests.py qa_hostile_typeflood` (bot part `typeflood` sends
+  `Net.rpc_id(1, &"c_move", "x", "y", "z", "w")` 6000 times in 7 s).
+- Expected: a peer that keeps sending undecodable RPCs is throttled and kicked like the
+  ordinary flooder (which IS kicked after ~400 over-budget messages - `qa_hostile` part `flood`).
+- Actual: the engine rejects the call before `session._rec()` runs, so no token is taken and no
+  strike is counted. The peer is never disconnected and every packet makes the server print two
+  error lines (6000 RPCs -> 12 008-line server.log in 7 s). Unbounded log growth / disk and CPU
+  pressure from a single client; same for calls with the wrong argument count and for `s_*`
+  RPCs sent by a client ("RPC 's_event' is not allowed ... authority is 1").
+- Evidence (tests/logs/qa_hostile_typeflood/server.log):
+  `ERROR: RPC - 'Node(net.gd)::c_move': Cannot convert argument 1 from String to Vector3`
+  `   at: _process_rpc (modules/multiplayer/scene_rpc_interface.cpp:301)`
+  Bot: `TypeFlood FAIL sent 6000 malformed RPCs in 7.1 s and was never rate-limited or disconnected`
+  The honest player stayed responsive (door round trip 34 ms, 20.0 Hz) - it is a log/CPU DoS, not a crash.
+- Suggested fix: declare every `c_*` parameter as `Variant` (or one `Array` payload), check
+  `typeof()` by hand inside net.gd and count a strike on mismatch; or count per-peer packets at
+  the transport level (`multiplayer.peer_packet`), and kick on budget overrun regardless of decode result.
+
+## BUG-003 - Unauthenticated connections can occupy every ENet peer slot (join / reconnect DoS)
+- Severity: High - Status: Open - Type: functional / security
+- System: networking - scripts/autoload/net.gd:49 (`create_server(port, MAX_PLAYERS + 4)` = 8 peers),
+  scripts/server/session.gd:47-48 and 324-326 (pending peers are only dropped after `auth_timeout` = 6 s),
+  scripts/server/session.gd:58-67 (`_kick` waits another 0.4 s before closing)
+- Steps: `python tests/run_tests.py qa_hostile_slots` (bot part `slotfill` holds 8 raw ENet
+  connections that never send `c_hello` and re-opens each one the moment the server drops it; an
+  honest bot starts 5 s later).
+- Expected: an honest player (or a team-mate trying to reconnect inside the reconnect window)
+  can still join.
+- Actual: the honest client cannot complete a connection for as long as the attack lasts - it got
+  in only after the attacker stopped (21.0 s; the attacker ran 24 s). One machine with 8 sockets
+  keeps a server unjoinable indefinitely; in a running match this also blocks reconnection, so
+  a dropped player loses the slot when the reconnect window expires.
+- Evidence: `Joiner FAIL honest player needed 21.0 s to get in while unauthenticated connections
+  held the connection slots`; server.log shows waves of 8 `reject peer N: Authentication timed out.`
+  exactly every 6 s.
+- Suggested fix: allow far more transport peers than players (e.g. 32-64) and cap *pending* peers
+  per source IP (1-2); shorten the pre-hello timeout to ~1.5 s; drop the oldest pending peer when
+  the pending set is full; do not wait 0.4 s to close peers that never said hello.
+
+
+## BUG-004 - `listener` case flaky: sprinting player not caught within 60 s (1 of 4 runs)
+- Severity: Low - Status: Open (intermittent, not reproduced in 3 follow-up runs) - Type: functional / test stability
+- System: Listener AI - scripts/enemy/listener_ai.gd (HUNT/ATTACK escalation), scenario scripts/test/scenarios/listener.gd step 4
+- Steps: `python tests/run_tests.py listener` (first run was inside a larger batch, other agent may have been loading the machine)
+- Expected: a player sprinting back and forth in the corridor is hunted and downed within 60 s.
+- Actual (1 run): `BOT_RESULT L1 FAIL sprinting player was never caught`. Re-runs: PASS in 84 s, 50 s, 49 s.
+- Note: the passing runs differ in whether HUNT was seen before ATTACK; escalation depends on timing, so a
+  slow or loaded server can occasionally miss the 60 s window. Treat as timing sensitivity unless it recurs.
+
+---
+## Index (QA-found, QA-verified)
+| ID | Severity | Status | Summary |
+|---|---|---|---|
+| BUG-001 | High | Fixed | Server door colliders stayed closed after opening |
+| BUG-002 | Medium | OPEN | Malformed RPCs bypass the rate limiter (log/CPU DoS) |
+| BUG-003 | High | OPEN | Unauthenticated connections can occupy every ENet peer slot |
+| BUG-004 | Low | OPEN | `listener` case intermittently fails (1/4 runs) |
