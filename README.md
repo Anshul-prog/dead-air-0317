@@ -28,6 +28,13 @@ tools\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . -- --serve
 #   then in the client: Play Online > Advanced > Direct connect 127.0.0.1:24500
 ```
 
+## Builds
+
+| Build | Path | State |
+|---|---|---|
+| Windows client | `build/windows/DeadAir0317.exe` (+ `.pck`) | Exported; passed `connect_4`, `noise`, `coop_revive_medic`, `story_broadcast`, `story_silence` |
+| Linux dedicated server | `build/linux_server/deadair_server.x86_64` (+ `.pck`) | Exported; not run yet |
+
 ## Controls
 
 | Action | Key | Action | Key |

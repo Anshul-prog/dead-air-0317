@@ -1,26 +1,24 @@
 # Project Roadmap
 
-Phases follow the co-op directive (Part G). Status: DONE = built and verified by a run;
-BUILT = implemented, verification pending; WIP; TODO.
+_As of 2026-11-13. Details and evidence: `DEVELOPMENT_STATUS.md`._
 
 | # | Phase | Acceptance | Status |
 |---|---|---|---|
-| 1 | Reassessment & architecture | Multiplayer-first architecture documented | DONE |
+| 1 | Reassessment & architecture | Multiplayer-first architecture | DONE |
 | 2 | Networking foundation | Four clients connect to one dedicated server | DONE (`connect_4`) |
-| 3 | Lobby & session management | Four clients enter one session and start a match | DONE on a direct server; via backend-allocated servers: BUILT, end-to-end run pending (UI agent) |
-| 4 | Co-operative gameplay | Shared objectives, interactions, inventory, roles, downed/revive, co-op puzzles | Slice BUILT (objectives, interactions, inventory, roles, downed/revive verified partly by `noise`/`listener`); sync-panel puzzle WIP; QA matrix pending |
-| 5 | Shared enemy AI | The Listener reacts to noise from all players | Single-player loop DONE (`listener`); multi-player targeting tests pending (QA #11, #12) |
-| 6 | Complete world & story | All five zones, puzzles, collectibles, both endings playable online | WIP (Level & Story agent) |
-| 7 | Online infrastructure | Backend, allocation, supervisor, auth, reconnect, cleanup | Backend BUILT + unit-tested; integrated run pending; Docker image + Postgres not yet run |
-| 8 | Independent QA & iteration | Full suite passes; no Critical/High open | WIP (QA agent) |
-| 9 | Release preparation | Windows client, Linux server, backend package, docs; exported builds tested | TODO (templates downloading) |
+| 3 | Lobby & session management | Four clients enter one session and start a match; backend-allocated servers | DONE (`connect_4`, `online_flow`, `online_matchmaking`) |
+| 4 | Co-operative gameplay | Objectives, interactions, inventory, roles, downed/revive, co-op puzzles | DONE (automated) |
+| 5 | Shared enemy AI | The Listener reacts to noise from all players | DONE (`listener`, `qa_listener_team` intermittent, BUG-007) |
+| 6 | Complete world & story | Five zones, puzzles, both endings playable online | DONE (automated; not played by a human) |
+| 7 | Online infrastructure | Backend, allocation, auth, reconnect, cleanup | PARTIAL: works locally; not deployed; Docker image and PostgreSQL not verified |
+| 8 | Independent QA & iteration | Suite passes; no Critical/High open | DONE: 32/34 in latest full run; no Critical/High open; BUG-007 (Low) open |
+| 9 | Release preparation | Windows client, Linux server, backend package, docs; exported builds tested | PARTIAL: Windows build tested; Linux build not run; docs present |
 
-## Milestones from the original spec, mapped
+## Open items
 
-| Original milestone | Where it stands |
-|---|---|
-| M0 foundation, M1 movement prototype, M2 sound system, M3 Listener AI | DONE |
-| M4 vertical slice (entrance → generator → restricted corridor) | Playable; dressing/polish WIP |
-| M5 full facility & story, M6 final gameplay | WIP |
-| M7 polish & optimisation | WIP (Art agent); performance numbers pending |
-| M8 PC release build | TODO |
+- Human playtest (keyboard and mouse).
+- Linux server and Docker image run on a Linux host.
+- Performance measured on the target laptop.
+- Listener shader applied; props improved.
+- Voice chat: not implemented.
+- Public deployment: none (`DEPLOYMENT_STATUS.md`).

@@ -27,7 +27,7 @@ assets are used.
 | Pydantic | MIT |
 | Uvicorn | BSD-3-Clause |
 | SQLAlchemy | MIT |
-| psycopg (PostgreSQL driver, production only) | LGPL-3.0 |
+| psycopg2-binary (PostgreSQL driver, production only) | LGPL-3.0 with exceptions |
 | pytest, httpx (tests only) | MIT / BSD-3-Clause |
 
 ## Audio generator
