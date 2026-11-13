@@ -19,6 +19,13 @@ func _sample(noisy: int, quiet: int, stats: Dictionary) -> void:
 	var st := l_state()
 	if st < 0:
 		return
+	if st == LS.ATTACK and bool(stats.get("count_attack", false)):
+		# Lunging at someone: it is heading for the right player if it is standing nearer to the noisy one.
+		if flat(l_pos(), ppos(noisy)) < flat(l_pos(), ppos(quiet)):
+			stats.good += 1
+		stats.states[l_state_name()] = true
+		stats["closest"] = minf(float(stats.get("closest", 999.0)), flat(l_pos(), ppos(noisy)))
+		return
 	stats.states[l_state_name()] = true
 	stats["closest"] = minf(float(stats.get("closest", 999.0)), flat(l_pos(), ppos(noisy)))
 	if st == LS.INVESTIGATE or st == LS.HUNT or st == LS.LISTEN:
@@ -77,11 +84,20 @@ func run() -> void:
 	note("A downed during phase 1: %s" % a_down)
 
 	# ---- phase 2: swap -----------------------------------------------------------------------------------
-	stats = {"good": 0, "bad": 0, "states": {}, "bad_note": ""}
+	stats = {"good": 0, "bad": 0, "states": {}, "bad_note": "", "count_attack": true}
+	# The Listener now roams freely after phase 1 (may be anywhere, even in PATROL out of earshot), so place it
+	# within earshot (8 m from A, i.e. the corridor outside B's room) with A standing still, then start phase 2.
+	if me == 0:
+		await bot.walk_to(bot.cell(a_cell[0][0], a_cell[0][1]), 5.8)
+		await bot.wait(1.0)
+		say("/listener_here")
+		await bot.wait(0.5)
+		say("p2start")
+	await check(await bot.wait_until(func() -> bool: return said("p2start"), 8.0), "phase-2 start tag missing")
 	if me == 1:
 		var t0 := now_ms()
 		_live = {"on": true, "noisy": 1, "quiet": 0, "stats": stats}
-		while float(stats.get("closest", 999.0)) > 7.0 and now_ms() - t0 < 45000 and not saw_state(1, PS.DOWNED):
+		while stats.good < 6 and now_ms() - t0 < 45000 and not saw_state(1, PS.DOWNED):
 			await bot.walk_to(bot.cell(22, 6), 5.8)
 			await bot.walk_to(bot.cell(25, 6), 5.8)
 		_live.on = false

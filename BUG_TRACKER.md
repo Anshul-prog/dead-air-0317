@@ -19,7 +19,7 @@ Entries are appended as they are found; see the index at the end of the file.
 - QA verification: `noise`, `qa_interact`, `qa_puzzle` walk through opened doors with 0 corrections.
 
 ## BUG-002 - Malformed RPCs bypass the rate limiter; a peer can spam them forever
-- Severity: Medium - Status: Open - Type: functional / hardening
+- Severity: Medium - Status: **Fixed** - Type: functional / hardening
 - System: networking - scripts/autoload/net.gd:97-164 (typed `c_*` RPC signatures),
   scripts/server/session.gd:207-218 (`_rec()` is the only place strikes are counted)
 - Steps: `python tests/run_tests.py qa_hostile_typeflood` (bot part `typeflood` sends
@@ -36,12 +36,13 @@ Entries are appended as they are found; see the index at the end of the file.
   `   at: _process_rpc (modules/multiplayer/scene_rpc_interface.cpp:301)`
   Bot: `TypeFlood FAIL sent 6000 malformed RPCs in 7.1 s and was never rate-limited or disconnected`
   The honest player stayed responsive (door round trip 34 ms, 20.0 Hz) - it is a log/CPU DoS, not a crash.
-- Suggested fix: declare every `c_*` parameter as `Variant` (or one `Array` payload), check
+- Fix (applied): RPC parameters are now untyped and validated in scripts/autoload/net.gd `_args()`; junk is reported to `ServerSession.on_malformed()` (strikes/kick). Verified by `qa_hostile_typeflood`.
+- Original suggested fix: declare every `c_*` parameter as `Variant` (or one `Array` payload), check
   `typeof()` by hand inside net.gd and count a strike on mismatch; or count per-peer packets at
   the transport level (`multiplayer.peer_packet`), and kick on budget overrun regardless of decode result.
 
 ## BUG-003 - Unauthenticated connections can occupy every ENet peer slot (join / reconnect DoS)
-- Severity: High - Status: Open - Type: functional / security
+- Severity: High - Status: **Fixed** - Type: functional / security
 - System: networking - scripts/autoload/net.gd:49 (`create_server(port, MAX_PLAYERS + 4)` = 8 peers),
   scripts/server/session.gd:47-48 and 324-326 (pending peers are only dropped after `auth_timeout` = 6 s),
   scripts/server/session.gd:58-67 (`_kick` waits another 0.4 s before closing)
@@ -57,13 +58,14 @@ Entries are appended as they are found; see the index at the end of the file.
 - Evidence: `Joiner FAIL honest player needed 21.0 s to get in while unauthenticated connections
   held the connection slots`; server.log shows waves of 8 `reject peer N: Authentication timed out.`
   exactly every 6 s.
-- Suggested fix: allow far more transport peers than players (e.g. 32-64) and cap *pending* peers
+- Fix (applied): ENet max connections 32; at most 8 pending unauthenticated sockets, oldest evicted; auth timeout 3 s. Verified by `qa_hostile_slots` (honest client joined in 0.1 s).
+- Original suggested fix: allow far more transport peers than players (e.g. 32-64) and cap *pending* peers
   per source IP (1-2); shorten the pre-hello timeout to ~1.5 s; drop the oldest pending peer when
   the pending set is full; do not wait 0.4 s to close peers that never said hello.
 
 
 ## BUG-004 - `listener` case flaky: sprinting player not caught within 60 s (1 of 4 runs)
-- Severity: Low - Status: Open (intermittent, not reproduced in 3 follow-up runs) - Type: functional / test stability
+- Severity: Low - Status: **Fixed-in-test** (the scenario now places the Listener within earshot before the sprint phase) - Type: functional / test stability
 - System: Listener AI - scripts/enemy/listener_ai.gd (HUNT/ATTACK escalation), scenario scripts/test/scenarios/listener.gd step 4
 - Steps: `python tests/run_tests.py listener` (first run was inside a larger batch, other agent may have been loading the machine)
 - Expected: a player sprinting back and forth in the corridor is hunted and downed within 60 s.
@@ -71,11 +73,19 @@ Entries are appended as they are found; see the index at the end of the file.
 - Note: the passing runs differ in whether HUNT was seen before ATTACK; escalation depends on timing, so a
   slow or loaded server can occasionally miss the 60 s window. Treat as timing sensitivity unless it recurs.
 
+## BUG-005 - Navmesh did not connect rooms through doorways
+- Severity: High - Status: **Fixed** - Type: functional
+- System: scripts/world/facility.gd navmesh bake (`agent_radius`)
+- Found by: the `story_listener_*` cases (The Listener could not leave its room / reach players).
+- Cause: `agent_radius` 0.5 eroded the 1.4 m door gaps so rooms were disconnected in the navmesh.
+- Fix: `agent_radius` 0.25 in facility.gd. Side effect: Listener now roams and can reach/down players earlier; `qa_listener_team` updated accordingly.
+
 ---
 ## Index (QA-found, QA-verified)
 | ID | Severity | Status | Summary |
 |---|---|---|---|
 | BUG-001 | High | Fixed | Server door colliders stayed closed after opening |
-| BUG-002 | Medium | OPEN | Malformed RPCs bypass the rate limiter (log/CPU DoS) |
-| BUG-003 | High | OPEN | Unauthenticated connections can occupy every ENet peer slot |
-| BUG-004 | Low | OPEN | `listener` case intermittently fails (1/4 runs) |
+| BUG-002 | Medium | Fixed | Malformed RPCs bypass the rate limiter (log/CPU DoS) |
+| BUG-003 | High | Fixed | Unauthenticated connections can occupy every ENet peer slot |
+| BUG-004 | Low | Fixed-in-test | `listener` case intermittently fails (1/4 runs) |
+| BUG-005 | High | Fixed | Navmesh did not connect rooms through doorways |

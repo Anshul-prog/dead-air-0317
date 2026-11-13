@@ -64,6 +64,10 @@ func _ready() -> void:
 ## saves the rendered frame and quits. Used to review visuals without a human at the keyboard.
 func _screenshot_run(args: Dictionary) -> void:
 	await get_tree().create_timer(float(args.get("shot-delay", 8.0))).timeout
+	if game != null and args.has("shot-ending"):
+		# Shows the real ending presentation in the real HUD, then captures it later.
+		(game.get(&"hud") as Node).call(&"show_ending", String(args["shot-ending"]))
+		await get_tree().create_timer(float(args.get("shot-wait", 6.0))).timeout
 	if game != null and args.has("shot-pos"):
 		var xy := String(args["shot-pos"]).split(",")
 		var p: Node3D = game.get(&"player")
