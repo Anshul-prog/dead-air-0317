@@ -103,6 +103,17 @@ func _peer_alive(peer_id: int) -> bool:
 	return Net.peer != null and peer_id in multiplayer.get_peers()
 
 
+## Authenticated peers whose socket is still open. Several clients can vanish in the
+## same frame; sending to one whose disconnect callback has not run yet only logs errors.
+func live_peers() -> Array[int]:
+	var open_peers := multiplayer.get_peers()
+	var out: Array[int] = []
+	for peer_id: int in by_peer:
+		if peer_id in open_peers and Net.peer.get_peer(peer_id).get_state() == ENetPacketPeer.STATE_CONNECTED:
+			out.append(peer_id)
+	return out
+
+
 func connected_records() -> Array[PlayerRecord]:
 	var out: Array[PlayerRecord] = []
 	for slot: int in records:
@@ -160,6 +171,11 @@ func on_hello(peer_id: int, ticket: String, display_name: String, client_id: Str
 			_kick(peer_id, "Authentication failed: %s" % v.reason)
 			return
 		pid = v.pid
+		# A pre-provisioned ("static allocator") server learns which session it serves
+		# from the first valid ticket and is bound to it from then on.
+		if session_id == "":
+			session_id = v.sid
+			log_line("bound to session %s" % session_id)
 		pname = sanitize_name(v.name)
 		wants_owner = v.owner
 
@@ -232,7 +248,7 @@ func lobby_dict() -> Dictionary:
 
 func broadcast_lobby() -> void:
 	var d := lobby_dict()
-	for peer_id: int in by_peer:
+	for peer_id: int in live_peers():
 		Net.s_lobby.rpc_id(peer_id, d)
 
 
@@ -408,7 +424,7 @@ func end_session(reason: String) -> void:
 	if game != null and phase == Phase.IN_GAME:
 		game.save_to_disk()
 	phase = Phase.ENDED
-	for peer_id: int in by_peer:
+	for peer_id: int in live_peers():
 		Net.s_event.rpc_id(peer_id, &"session_end", {"reason": reason})
 	if backend_url != "":
 		_http.cancel_request()

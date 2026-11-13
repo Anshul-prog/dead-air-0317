@@ -144,7 +144,7 @@ func on_player_removed(rec: PlayerRecord) -> void:
 		var rv: PlayerRecord = session.records.get(rec.reviver)
 		if rv != null:
 			rv.reviving = -1
-	for peer_id: int in session.by_peer:
+	for peer_id: int in session.live_peers():
 		Net.s_event.rpc_id(peer_id, &"player_removed", {"slot": rec.slot, "name": rec.name})
 	_check_team_fail.call_deferred()
 
@@ -152,7 +152,7 @@ func on_player_removed(rec: PlayerRecord) -> void:
 # --- replication helpers -------------------------------------------------------------------
 func push_world(item: Interactable) -> void:
 	item.apply_state(false)   # the server's own colliders must follow the state too
-	for peer_id: int in session.by_peer:
+	for peer_id: int in session.live_peers():
 		Net.s_world_state.rpc_id(peer_id, item.id, item.state)
 
 
@@ -161,7 +161,7 @@ func mark_player(rec: PlayerRecord) -> void:
 
 
 func event_all(ev: StringName, data: Dictionary) -> void:
-	for peer_id: int in session.by_peer:
+	for peer_id: int in session.live_peers():
 		Net.s_event.rpc_id(peer_id, ev, data)
 
 
@@ -197,7 +197,7 @@ func emit_noise(pos: Vector3, loudness: float, category: StringName, slot: int, 
 func _on_noise(ev: Dictionary) -> void:
 	var slim := {"id": ev.id, "pos": ev.pos, "category": ev.category, "radius": ev.radius,
 		"slot": ev.slot, "surface": ev.surface, "loudness": ev.loudness}
-	for peer_id: int in session.by_peer:
+	for peer_id: int in session.live_peers():
 		Net.s_noise.rpc_id(peer_id, slim)
 
 
@@ -668,7 +668,7 @@ func _restore_checkpoint(announce: bool) -> void:
 		_place(rec, String(cp.checkpoint))
 		mark_player(rec)
 	if announce:
-		for peer_id: int in session.by_peer:
+		for peer_id: int in session.live_peers():
 			Net.s_world_full.rpc_id(peer_id, facility.dump_states())
 		for rec in session.connected_records():
 			event_to(rec.slot, &"teleport", {"pos": rec.pos, "correction": false})
@@ -700,14 +700,14 @@ func _physics_process(delta: float) -> void:
 	if GameState.dirty:
 		GameState.dirty = false
 		var snap := GameState.snapshot()
-		for peer_id: int in session.by_peer:
+		for peer_id: int in session.live_peers():
 			Net.s_game_state.rpc_id(peer_id, snap)
 	if not _dirty_players.is_empty():
 		for slot: int in _dirty_players:
 			var rec: PlayerRecord = session.records.get(slot)
 			if rec != null:
 				var pub := rec.to_public()
-				for peer_id: int in session.by_peer:
+				for peer_id: int in session.live_peers():
 					Net.s_player_state.rpc_id(peer_id, slot, pub)
 		_dirty_players.clear()
 	_snap_accum += delta

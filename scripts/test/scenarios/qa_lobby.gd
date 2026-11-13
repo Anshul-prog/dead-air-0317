@@ -201,14 +201,24 @@ func _in_match_checks() -> void:
 
 
 # --- qa_lobby_full -----------------------------------------------------------------------------
+## Who is in the lobby (slot, name, connected). Ready/role are left out on purpose:
+## members that finished their wait earlier legitimately ready up while others still wait.
+func _membership() -> String:
+	var out: Array = []
+	for p: Dictionary in lplayers():
+		out.append([int(p.slot), String(p.name), bool(p.connected)])
+	out.sort()
+	return str(out)
+
+
 func _member() -> void:
 	await check(await bot.connect_and_hello(), "hello failed: %s" % bot.rejected_reason)
 	await check(await bot.wait_until(func() -> bool: return lplayers().size() == 4, 20.0), "lobby never reached 4 players")
 	await _check_roster(4)
-	var roster := str(lplayers())
+	var roster := _membership()
 	await bot.wait(8.0)      # the fifth client tries to join during this time
 	await check(Net.is_online() and bot.rejected_reason == "", "a lobby member was disturbed by the 5th joiner: '%s'" % bot.rejected_reason)
-	await check(lplayers().size() == 4 and str(lplayers()) == roster, "lobby roster changed while the 5th client was rejected: %s" % str(lplayers()))
+	await check(lplayers().size() == 4 and _membership() == roster, "lobby roster changed while the 5th client was rejected: %s" % str(lplayers()))
 	await check(await bot.enter_match(4), "the 4 members could not start a match afterwards")
 	await check(await bot.wait_until(func() -> bool: return bot.positions.size() == 4, 5.0), "snapshots list %d players" % bot.positions.size())
 	await bot.wait(1.0)

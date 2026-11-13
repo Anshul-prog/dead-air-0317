@@ -30,7 +30,7 @@ static func verify(ticket: String, secret: String, session_id: String) -> Dictio
 		return {"ok": false, "reason": "ticket is for another session"}
 	if float(p.exp) < Time.get_unix_time_from_system():
 		return {"ok": false, "reason": "ticket expired"}
-	return {"ok": true, "pid": String(p.pid), "name": String(p.get("name", "Player")), "owner": bool(p.get("owner", false))}
+	return {"ok": true, "sid": String(p.sid), "pid": String(p.pid), "name": String(p.get("name", "Player")), "owner": bool(p.get("owner", false))}
 
 
 ## Test helper mirroring the backend implementation.

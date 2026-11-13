@@ -1,5 +1,52 @@
 # DEAD AIR: 03:17 - TEST RESULTS (independent QA)
 
+## Latest full run - 2026-11-13
+
+Command: `python tests/run_tests.py` (output: tests/logs/full_run.txt)
+
+Summary line: `32/34 passed; FAILED: qa_lobby_full, qa_listener_team`
+
+| Case | Result | Time |
+|---|---|---|
+| connect_1 | PASS | 7.8 s |
+| connect_2 | PASS | 8.3 s |
+| connect_3 | PASS | 8.4 s |
+| connect_4 | PASS | 8.6 s |
+| noise | PASS | 23.7 s |
+| listener | PASS | 55.8 s |
+| coop_revive_reconnect | PASS | 23.9 s |
+| coop_revive_medic | PASS | 21.4 s |
+| online_flow | PASS | 46.1 s |
+| online_matchmaking | PASS | 6.7 s |
+| qa_hostile | PASS | 42.0 s |
+| qa_hostile_typeflood | PASS | 19.2 s |
+| qa_hostile_slots | PASS | 27.8 s |
+| qa_lobby_rules | PASS | 18.3 s |
+| qa_lobby_full | FAIL | 52.9 s |
+| qa_lobby_owner_leave | PASS | 17.7 s |
+| qa_lobby_empty | PASS | 8.6 s |
+| qa_sync | PASS | 35.6 s |
+| qa_slice | PASS | 74.8 s |
+| qa_listener_team | FAIL | 67.2 s |
+| qa_hiding | PASS | 39.6 s |
+| qa_wipe | PASS | 18.2 s |
+| qa_wipe_downs | PASS | 25.6 s |
+| qa_wipe_bleed | PASS | 84.5 s |
+| qa_lifecycle_expiry | PASS | 19.3 s |
+| qa_netcond | PASS | 34.3 s |
+| qa_soak | PASS | 190.8 s |
+| story_broadcast | PASS | 161.8 s |
+| story_silence | PASS | 140.0 s |
+| story_wrong_code | PASS | 15.0 s |
+| story_sync_timeout | PASS | 19.1 s |
+| story_listener_research | PASS | 209.4 s |
+| story_listener_signal | PASS | 158.4 s |
+| story_listener_chamber | PASS | 158.4 s |
+
+Follow-up isolated re-runs: `qa_listener_team` passed 4 of 5 runs after the scenario fix (the 1 failure was inside the full run: no LISTEN/INVESTIGATE sample in phase 2, i.e. residual timing sensitivity); `qa_lobby_full` failed 1 of 2 isolated runs (roster changed while the 5th client was rejected / members could not start afterwards: see BUG-006).
+
+Notes: `qa_listener_team` scenario updated (Listener is now placed within earshot of B before phase 2, sampling counts ATTACK near the noisy player, loop is state-based). BUG-002/003 verified fixed (`qa_hostile_typeflood`, `qa_hostile_slots` pass). Story playthroughs and `story_listener_*` pass.
+
 ## Raw run log
 
 ### 2026-11-12 19:22:29  `python tests/run_tests.py --list`  (exit 0, 0 s)

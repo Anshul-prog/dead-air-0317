@@ -33,7 +33,7 @@ Defects: BUG_TRACKER.md.
 | 24 | Network conditions: client move traffic 150 ms late and 20 % lost, 2 clients, replication + race | qa_netcond | PASS automated (only c_move is degraded by the bot simulator) |
 | 25 | Soak: 4 clients, active Listener, 3 min: snapshot rate, max gap, server CPU / RSS | qa_soak | PASS automated |
 | 26 | Backend lobby / matchmaking flow | online_flow, online_matchmaking | PASS automated |
-| 27 | Zone 3-5 story chain (research, signal, final choice) | story_* (another agent) | NOT TESTED by this suite: owned by the story agent; those cases were deliberately not run |
+| 27 | Zone 3-5 story chain (research, signal, final choice) | story_* (another agent) | PASS (2026-11-13 full run): story_broadcast, story_silence, story_wrong_code, story_sync_timeout, story_listener_research/signal/chamber; both endings covered by the playthroughs |
 | 28 | Server-to-client packet loss / latency, jitter, bandwidth | - | NOT TESTED: the bot simulator (Net.sim_latency / sim_loss) only affects client->server c_move; no tool to shape the other direction |
 | 29 | Shorter bleed-out / revive timings, 3rd-down with timers | - | NOT TESTED (shortened): timings are not configurable from the command line; bleed-out is tested at its real 75 s |
 | 30 | Real-hardware client rendering, audio, UI, input devices, controller | - | NOT TESTED: headless suite has no display / audio; screenshot tooling exists but visual QA is manual |
