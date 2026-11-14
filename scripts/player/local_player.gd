@@ -34,11 +34,15 @@ var _step_accum := 0.0
 var _send_accum := 0.0
 var _eye := 1.62
 var _light_basis := Basis.IDENTITY
+var _was_on_floor := true
+var _air_peak := 0.0
+var _floor_time := 1.0
+var _land_dip := 0.0
 
 
 func _ready() -> void:
 	collision_layer = Config.L_PLAYER
-	collision_mask = Config.L_WORLD | Config.L_DOOR
+	collision_mask = Config.L_WORLD | Config.L_DOOR | Config.L_CEIL
 	floor_snap_length = 0.3
 	_capsule = CapsuleShape3D.new()
 	_capsule.radius = 0.34
@@ -203,14 +207,40 @@ func _physics_process(delta: float) -> void:
 			speed = (Config.injured_sprint_speed if state == Config.PState.INJURED else Config.sprint_speed) * 0.97
 	var hv := Vector3(velocity.x, 0, velocity.z)
 	var target_v := wish * speed
-	hv = hv.move_toward(target_v, (ACCEL if wish != Vector3.ZERO else DECEL) * delta)
+	var grounded := is_on_floor()
+	var accel := (ACCEL if wish != Vector3.ZERO else DECEL) * (1.0 if grounded else Config.air_control)
+	hv = hv.move_toward(target_v, accel * delta)
 	velocity.x = hv.x
 	velocity.z = hv.z
-	velocity.y = velocity.y - 18.0 * delta if not is_on_floor() else -0.5
+	if grounded:
+		_floor_time += delta
+		velocity.y = -0.5
+		if input_enabled and not hidden and not down and not crouching and state < Config.PState.ELIMINATED 				and _floor_time >= Config.jump_cooldown and Input.is_action_just_pressed(&"jump"):
+			velocity.y = Config.jump_velocity
+			_floor_time = 0.0
+	else:
+		velocity.y -= Config.gravity * delta
 	var before := global_position
 	if not hidden and state < Config.PState.ELIMINATED:
 		move_and_slide()
 	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
+	# Jump bookkeeping: remember the apex, and on touchdown play a landing that is as
+	# loud as the server will judge it (and nudge the camera).
+	var on_floor_now := is_on_floor()
+	if not on_floor_now:
+		_air_peak = maxf(_air_peak, global_position.y)
+		moved = 0.0
+	elif not _was_on_floor:
+		if _air_peak > 0.3:
+			var land_surface: StringName = game.facility.surface_at(global_position)
+			AudioManager.footstep(land_surface, global_position, 1.0, true)
+			AudioManager.footstep(land_surface, global_position, 0.8, true)
+			_land_dip = 0.09
+			_step_accum = 0.0
+		_air_peak = 0.0
+		_floor_time = 0.0
+	_was_on_floor = on_floor_now
+	_land_dip = move_toward(_land_dip, 0.0, delta * 0.45)
 	var flat_speed := hv.length()
 
 	# Local footsteps mirror the server's stride model so what you hear is what it hears.
@@ -226,6 +256,8 @@ func _physics_process(delta: float) -> void:
 	var surface: StringName = game.facility.surface_at(global_position)
 	var radius := float(Config.noise_radius[gait]) * float(Config.surface_noise_mult.get(surface, 1.0))
 	var target_noise := clampf(radius / 20.0, 0.0, 1.0) if flat_speed > 0.3 else 0.0
+	if _land_dip > 0.05:
+		target_noise = maxf(target_noise, float(Config.noise_radius[&"land"]) * float(Config.surface_noise_mult.get(surface, 1.0)) / 20.0)
 	noise_level = lerpf(noise_level, target_noise, clampf(delta * 6.0, 0.0, 1.0))
 	if _step_accum >= step_len:
 		_step_accum = 0.0
@@ -237,7 +269,7 @@ func _physics_process(delta: float) -> void:
 		_bob_t += delta * (6.0 + flat_speed * 1.3)
 		var amp := 0.018 + 0.006 * flat_speed
 		bob = Vector3(cos(_bob_t * 0.5) * amp * 0.6, sin(_bob_t) * amp, 0)
-	head.position = Vector3(0, _eye, 0) + bob
+	head.position = Vector3(0, _eye - _land_dip, 0) + bob
 	camera.rotation.z = lerpf(camera.rotation.z, 0.35 if down else 0.0, clampf(delta * 4.0, 0.0, 1.0))
 
 	_update_light(delta)

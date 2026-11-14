@@ -35,6 +35,12 @@ var walk_speed := 4.2
 var sprint_speed := 6.0
 var crouch_speed := 2.0
 var downed_speed := 0.8
+var jump_velocity := 4.8            # m/s
+var gravity := 14.0                 # m/s^2 (jump apex ~0.82 m, ~0.7 s in the air)
+var jump_cooldown := 0.25           # seconds on the ground between jumps
+var jump_max_height := 1.05         # server ceiling for a legal jump (apex + tolerance)
+var jump_max_air_time := 1.2        # server limit for one continuous airborne stretch
+var air_control := 0.35             # fraction of ground acceleration available in the air
 var injured_sprint_speed := 5.0
 var stand_height := 1.8
 var crouch_height := 1.1
@@ -55,6 +61,7 @@ var listener_relevance_range := 48.0
 # --- Noise (detection radius in metres before surface/occlusion modifiers) ------
 var noise_radius: Dictionary = {
 	&"crouch": 3.0,
+	&"land": 9.0,
 	&"walk": 6.5,
 	&"sprint": 15.0,
 	&"door": 11.0,
@@ -102,7 +109,7 @@ func _ready() -> void:
 func _setup_input() -> void:
 	var keys := {
 		"move_forward": KEY_W, "move_back": KEY_S, "move_left": KEY_A, "move_right": KEY_D,
-		"sprint": KEY_SHIFT, "crouch": KEY_CTRL, "interact": KEY_E, "flashlight": KEY_F,
+		"sprint": KEY_SHIFT, "jump": KEY_SPACE, "crouch": KEY_CTRL, "interact": KEY_E, "flashlight": KEY_F,
 		"throw": KEY_G, "journal": KEY_TAB, "pause": KEY_ESCAPE, "ping": KEY_Q,
 		"quick_msg": KEY_C, "chat": KEY_T, "decoy": KEY_H, "call_help": KEY_V,
 		"debug_toggle": KEY_F3,

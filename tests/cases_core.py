@@ -15,3 +15,11 @@ CASES["coop_revive_medic"] = {
         bot("coop_revive", "Medic", part="helper", role=3, expect=2, timeout=80),
     ],
 }
+
+CASES["jump"] = {
+    "server": ["--listener-off", "--test-hooks"],
+    "bots": [
+        bot("jump", "Jumper", part="jumper", expect=2, timeout=80),
+        bot("jump", "Watcher", part="watch", expect=2, timeout=80),
+    ],
+}

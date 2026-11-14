@@ -185,6 +185,10 @@ func _on_noise(ev: Dictionary) -> void:
 	var cat: StringName = ev.category
 	var pos: Vector3 = ev.pos
 	match cat:
+		&"land":
+			if int(ev.slot) != my_slot:
+				AudioManager.footstep(ev.surface, pos, 1.0, false)
+				AudioManager.footstep(ev.surface, pos, 0.8, false)
 		&"crouch", &"walk", &"sprint":
 			if int(ev.slot) != my_slot:
 				AudioManager.footstep(ev.surface, pos, clampf(float(ev.radius) / 16.0, 0.15, 1.0), false)

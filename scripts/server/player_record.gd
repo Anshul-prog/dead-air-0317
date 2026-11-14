@@ -38,6 +38,10 @@ var disconnect_time := 0.0
 var correction_sent_msec := 0
 var speed := 0.0
 var move_budget := 1.5
+var airborne := false
+var air_start_msec := 0
+var land_msec := 0
+var peak_y := 0.0
 var zone: StringName = &""
 
 

@@ -242,6 +242,21 @@ static func cell(cx: int, cz: int) -> Vector3:
 	return Vector3((cx + 0.5) * FacilityMap.CELL, 0.05, (cz + 0.5) * FacilityMap.CELL)
 
 
+## One legal jump on the spot (or drifting by `drift` m/s), simulated like the client does.
+func jump(drift: Vector3 = Vector3.ZERO) -> void:
+	var vy: float = Config.jump_velocity
+	var ground := pos.y
+	while Net.is_online():
+		var dt := get_physics_process_delta_time()
+		vy -= Config.gravity * dt
+		pos += Vector3(drift.x * dt, vy * dt, drift.z * dt)
+		if pos.y <= ground:
+			pos.y = ground
+			break
+		await get_tree().physics_frame
+	await get_tree().physics_frame
+
+
 ## Walk in a straight line to `target` at `speed` m/s (must be an unobstructed line).
 func walk_to(target: Vector3, speed: float = 4.0, crouch: bool = false) -> void:
 	flags = (flags | Config.MF_CROUCH) if crouch else (flags & ~Config.MF_CROUCH)

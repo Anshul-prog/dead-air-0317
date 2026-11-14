@@ -233,16 +233,18 @@ func on_move(rec: PlayerRecord, pos: Vector3, yaw: float, pitch: float, flags: i
 	rec.move_budget = minf(rec.move_budget + max_speed * dt * 1.2, maxf(0.4, max_speed * 0.42))
 	var delta := pos - rec.pos
 	var dist := Vector2(delta.x, delta.z).length()
-	if dist < 0.0005 and absf(delta.y) < 0.3:
-		rec.speed = lerpf(rec.speed, 0.0, 0.35)
-		return
-	if dist > rec.move_budget or absf(pos.y) > 1.2 or not facility.is_walkable(pos) or _blocked(rec.pos, pos):
+	if dist > rec.move_budget or not facility.is_walkable(pos) or _blocked(rec.pos, pos) or not _vertical_ok(rec, pos.y, t):
 		_correct(rec)
+		return
+	if dist < 0.0005 and not rec.airborne and absf(delta.y) < 0.05:
+		rec.speed = lerpf(rec.speed, 0.0, 0.35)
 		return
 	rec.move_budget -= dist
 	if dt > 0.0:
 		rec.speed = lerpf(rec.speed, minf(dist / dt, max_speed * 1.3), 0.35)
 	rec.pos = pos
+	if rec.airborne:
+		return   # no footsteps in the air; the landing is the noise
 	# Footsteps: gait comes from server-measured speed, never from a client claim.
 	rec.step_accum += dist
 	var gait: StringName = &"walk"
@@ -262,9 +264,47 @@ func on_move(rec: PlayerRecord, pos: Vector3, yaw: float, pitch: float, flags: i
 		story.poke()
 
 
+## Horizontal wall / door / furniture test at a fixed height: a jumping player gets
+## exactly the same answer as a walking one, so nothing can be hopped over.
 func _blocked(from: Vector3, to: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(from + Vector3.UP * 0.6, to + Vector3.UP * 0.6, Config.L_WORLD | Config.L_DOOR)
+	var a := Vector3(from.x, 0.65, from.z)
+	var b := Vector3(to.x, 0.65, to.z)
+	if a.is_equal_approx(b):
+		return false
+	var q := PhysicsRayQueryParameters3D.create(a, b, Config.L_WORLD | Config.L_DOOR)
 	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+## Server-side jump rules. The client simulates the arc; the server only accepts
+## heights and durations a real jump can produce, one jump per landing, and never
+## for downed players. A landing registers a noise event The Listener can hear.
+func _vertical_ok(rec: PlayerRecord, y: float, t: int) -> bool:
+	var bad := y < -0.3 or y > Config.jump_max_height or (rec.is_down() and y > 0.3)
+	if not bad and y > 0.12:
+		if not rec.airborne:
+			if t - rec.land_msec < int(Config.jump_cooldown * 1000.0) - 60:
+				bad = true          # bunny-hop spam / hover hack
+			else:
+				rec.airborne = true
+				rec.air_start_msec = t
+				rec.peak_y = y
+		elif t - rec.air_start_msec > int(Config.jump_max_air_time * 1000.0):
+			bad = true              # staying up longer than gravity allows
+		rec.peak_y = maxf(rec.peak_y, y)
+	elif not bad and rec.airborne:
+		rec.airborne = false
+		rec.land_msec = t
+		if rec.peak_y > 0.3:
+			rec.step_accum = 0.0
+			emit_noise(Vector3(rec.pos.x, 0.0, rec.pos.z), 1.0, &"land", rec.slot, facility.surface_at(rec.pos))
+		rec.peak_y = 0.0
+	if bad:
+		# Put the player back on the floor where they last legitimately stood.
+		rec.airborne = false
+		rec.land_msec = t
+		rec.peak_y = 0.0
+		rec.pos.y = 0.05
+	return not bad
 
 
 func _correct(rec: PlayerRecord) -> void:
