@@ -933,6 +933,72 @@ def _(r):
     return fftfilt(x, 24, 160, 3)
 
 
+def listener_joint(i, r):
+    """Dry cartilage / knuckle crack: a few sharp ticks with a hollow bony body."""
+    n = N(0.32)
+    x = np.zeros(n)
+    k = (1, 2, 3, 2)[i - 1]
+    at = 0
+    for q in range(k):
+        f = r.uniform(900, 1700) * (1 + 0.25 * i * 0.3)
+        c = unit(click(r, 5, 700, 6500, 1.3))
+        place(x, c, at, 1.0 - 0.15 * q)
+        place(x, unit(modal(0.06, f, (1, 2.3, 3.7), r, 0.012, 0.6, 0.6)), at, 0.5)
+        place(x, thump(0.05, 240 - 25 * i, 110, 0.012), at, 0.35)
+        at += N(r.uniform(0.018, 0.07))
+    return softclip(reverb(fftfilt(x, 120, 7000, 2), 0.7, 0.15, 3500), 1.3)
+
+
+for _i in range(1, 5):
+    reg(f"listener_joint_{_i}", (lambda r, i=_i: listener_joint(i, r)), 0.6)
+
+
+@snd("listener_search_loop", 0.45)
+def _(r):
+    dur = 6.0
+    n = N(dur)
+    x = np.zeros(n)
+    # low wet clicks (tongue against palate) in irregular little groups
+    pos = 0.3
+    while pos < dur - 0.4:
+        for _k in range(int(r.integers(2, 5))):
+            i = int(pos * SR)
+            f = r.uniform(380, 900)
+            c = unit(modal(0.05, f, (1, 1.8, 2.9), r, 0.01, 0.6, 0.5)) * 0.8
+            place(x, c, i, r.uniform(0.5, 0.9), wrap=True)
+            bub = unit(fftfilt(white(N(0.04), r) * np.exp(-T(N(0.04)) / 0.012), 300, 1800, 2, wrap=False))
+            place(x, bub, i + N(0.006), 0.4, wrap=True)
+            pos += r.uniform(0.09, 0.2)
+        # sniff-like intake: short filtered noise swell
+        m = N(r.uniform(0.18, 0.3))
+        sn = formant(white(m, r), ((900, 300, 1), (2200, 500, 0.6)), wrap=False)
+        sn *= bell(m, 0.35, 1.5) * (0.5 + 0.5 * grain_env(m, 10, r, (0.004, 0.015)))
+        place(x, unit(sn), int(pos * SR), 0.45, wrap=True)
+        pos += r.uniform(0.7, 1.4)
+    x = fftfilt(x, 150, 5500, 2)
+    return softclip(reverb(x, 0.9, 0.2, 3500), 1.4)
+
+
+def listener_scrape(i, r):
+    """Hard nail dragged over metal: stick-slip tick train through ringing modes."""
+    dur = (0.9, 0.65)[i - 1]
+    n = N(dur)
+    t = T(n)
+    f0 = (2100, 2700)[i - 1]
+    src = crackle(n, r.uniform(110, 170), r, 1500, 9000) * (0.3 + 0.7 * slow_rand(n, 9, r))
+    x = formant(src, ((f0, 260, 1), (f0 * 1.52, 340, 0.7), (f0 * 2.31, 420, 0.4)), wrap=False)
+    x = unit(x) * bell(n, 0.35, 1.2)
+    # sparse metallic pings along the drag
+    for _k in range(int(r.integers(3, 6))):
+        place(x, unit(modal(0.2, r.uniform(1400, 2600), BAR, r, 0.1, 0.7, 0.8)), int(r.uniform(0.05, 0.7) * n), r.uniform(0.15, 0.35), wrap=False)
+    x = fftfilt(x, 900, 9500, 2, wrap=False) * fade(np.ones(n), 0.01, 0.1)
+    return softclip(reverb(x, 0.8, 0.18, 6000), 1.3)
+
+
+for _i in range(1, 3):
+    reg(f"listener_scrape_{_i}", (lambda r, i=_i: listener_scrape(i, r)), 0.55)
+
+
 # --------------------------------------------------------------------------
 # Ambience loops
 # --------------------------------------------------------------------------
