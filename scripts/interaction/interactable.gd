@@ -127,3 +127,36 @@ func add_box_mesh(size: Vector3, offset: Vector3, color: Color, emissive: float 
 	mi.position = offset
 	add_child(mi)
 	return mi
+
+
+## Visual model from ItemModels (client only: an empty, unparented Node3D on the server).
+func add_model(kind: String, offset: Vector3 = Vector3.ZERO, yaw_deg: float = 0.0) -> Node3D:
+	if not visual:
+		return Node3D.new()
+	var m := ItemModels.build(kind)
+	m.position = offset
+	m.rotation_degrees.y = yaw_deg
+	add_child(m)
+	return m
+
+
+static var _hl_mat: ShaderMaterial = null
+
+
+## Subtle fresnel rim + faint tint on every mesh of the object while the crosshair is on it.
+func set_highlight(on: bool) -> void:
+	if not visual:
+		return
+	if _hl_mat == null:
+		var sh := Shader.new()
+		sh.code = "shader_type spatial;\nrender_mode unshaded, blend_add, depth_draw_never, cull_back;\nvoid fragment() {\n\tfloat f = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.2);\n\tALBEDO = vec3(0.30, 0.50, 0.62) * (0.10 + f * 1.1);\n}\n"
+		_hl_mat = ShaderMaterial.new()
+		_hl_mat.shader = sh
+	_set_overlay(self, _hl_mat if on else null)
+
+
+func _set_overlay(n: Node, mat: Material) -> void:
+	for c in n.get_children():
+		if c is MeshInstance3D:
+			(c as MeshInstance3D).material_overlay = mat
+		_set_overlay(c, mat)

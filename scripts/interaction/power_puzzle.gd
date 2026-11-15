@@ -4,17 +4,16 @@ extends Interactable
 ## inventory; installing is a short channel (faster for the Technician).
 ## state: {fuses: 0..2}
 
-var _lamps: Array[MeshInstance3D] = []
+var _lamps: Array[Node3D] = []   # the two fuse nodes seated in the bays
 
 
 func _build() -> void:
 	state = {"fuses": 0}
-	add_box_mesh(Vector3(1.0, 1.3, 0.2), Vector3(0, 1.3, 0), Color(0.2, 0.22, 0.2), 0.0, 0.6)
+	var model := add_model("fuse_panel")
 	for i in 2:
-		_lamps.append(add_box_mesh(Vector3(0.14, 0.24, 0.08), Vector3(-0.2 + 0.4 * i, 1.4, 0.12), Color(0.9, 0.5, 0.15), 1.0))
+		_lamps.append(model.find_child("Fuse%d" % i, true, false))
 	add_interact_box(Vector3(1.1, 1.4, 0.4), Vector3(0, 1.3, 0.05))
-	# Floor-standing housing under the panel (node is 0.2 m from the wall).
-	add_box_mesh(Vector3(1.0, 0.65, 0.35), Vector3(0, 0.325, -0.025), Color(0.16, 0.17, 0.16), 0.0, 0.5)
+	# (the floor-standing housing under the panel is part of the model)
 	add_solid_box(Vector3(1.0, 1.95, 0.4), Vector3(0, 0.975, 0))
 
 
@@ -62,13 +61,11 @@ class Generator:
 	## Puzzle 1b: generator switch. Works once both fuses are seated. Starting it
 	## is the loudest event in the admin wing. state: {on}
 
-	var _lever: MeshInstance3D
+	var _lever: Node3D
 
 	func _build() -> void:
 		state = {"on": false}
-		add_box_mesh(Vector3(1.6, 1.4, 1.0), Vector3(0, 0.7, 0), Color(0.2, 0.25, 0.22), 0.0, 0.7)
-		add_box_mesh(Vector3(0.5, 0.6, 0.12), Vector3(0, 1.3, 0.56), Color(0.12, 0.12, 0.12))
-		_lever = add_box_mesh(Vector3(0.08, 0.34, 0.08), Vector3(0, 1.3, 0.66), Color(0.85, 0.15, 0.1), 0.8)
+		_lever = add_model("generator").find_child("Lever", true, false)
 		add_interact_box(Vector3(1.7, 1.6, 1.3), Vector3(0, 0.9, 0.1))
 		add_solid_box(Vector3(1.6, 1.6, 1.0), Vector3(0, 0.8, 0))
 

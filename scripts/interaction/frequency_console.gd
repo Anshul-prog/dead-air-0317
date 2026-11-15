@@ -6,19 +6,18 @@ extends Interactable
 ## state: {set, fails}
 
 var analyst_told: Dictionary = {}    # server: shared with the dials
-var _lever: MeshInstance3D
+var _lever: Node3D
 var _lamp: MeshInstance3D
 var _seen_fails := 0
 
 
 func _build() -> void:
 	state = {"set": false, "fails": 0}
-	add_box_mesh(Vector3(0.6, 0.9, 0.2), Vector3(0, 1.2, 0), Color(0.2, 0.2, 0.18), 0.0, 0.6)
-	_lever = add_box_mesh(Vector3(0.1, 0.45, 0.1), Vector3(0, 1.2, 0.15), Color(0.85, 0.15, 0.1), 0.7)
-	_lamp = add_box_mesh(Vector3(0.14, 0.14, 0.06), Vector3(0, 1.58, 0.1), Color(0.9, 0.15, 0.1), 1.6)
+	var model := add_model("freq_console")
+	_lever = model.find_child("Lever", true, false)
+	_lamp = model.find_child("Lamp", true, false)
 	add_interact_box(Vector3(0.62, 1.0, 0.45), Vector3(0, 1.2, 0.1))
-	# Pedestal down to the floor (node is 0.3 m from the wall).
-	add_box_mesh(Vector3(0.6, 0.85, 0.4), Vector3(0, 0.425, -0.1), Color(0.15, 0.16, 0.17), 0.0, 0.5)
+	# (the pedestal down to the floor is part of the model)
 	add_solid_box(Vector3(0.6, 1.65, 0.45), Vector3(0, 0.825, -0.075))
 
 

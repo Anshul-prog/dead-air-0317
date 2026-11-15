@@ -170,6 +170,11 @@ func _update_focus() -> void:
 					text = "Hold to revive %s" % String(game.players[slot].get("name", "teammate"))
 	if reviving_slot >= 0 and new_slot != reviving_slot:
 		_stop_revive()
+	if focus != new_focus:
+		if is_instance_valid(focus):
+			focus.set_highlight(false)
+		if new_focus != null:
+			new_focus.set_highlight(true)
 	focus = new_focus
 	focus_avatar_slot = new_slot
 	prompt_changed.emit(text)
