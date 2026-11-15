@@ -12,6 +12,8 @@ const KEY_COLORS := {
 
 var _mesh: Node3D
 var _body: StaticBody3D
+var _glint: OmniLight3D
+var _t := 0.0
 
 
 func _build() -> void:
@@ -21,6 +23,17 @@ func _build() -> void:
 	add_model("stand", Vector3(0, 0, -stand_back))
 	_mesh = add_model("bolts" if item == "distraction" else item, Vector3(0, 0.8, -stand_back * 0.6))
 	_body = add_interact_box(Vector3(0.6, 0.5, 0.6), Vector3(0, 0.95, 0))
+	if visual:
+		# Playtest: small items vanished in dark rooms. Slightly larger than life, plus a
+		# faint slow glint that only reads as a highlight when the room is dark.
+		_mesh.scale *= 1.35
+		_glint = OmniLight3D.new()
+		_glint.light_color = Color(1.0, 0.86, 0.6)
+		_glint.light_energy = 0.0
+		_glint.omni_range = 1.1
+		_glint.shadow_enabled = false
+		_glint.position = _mesh.position + Vector3(0, 0.22, 0.12)
+		add_child(_glint)
 	# The stand is solid (Facility puts it against a wall, clear of the cell centre).
 	add_solid_box(Vector3(0.5, 1.6, 0.5), Vector3(0, 0.8, -stand_back))
 
@@ -57,4 +70,15 @@ func server_interact(rec: PlayerRecord, _arg: int, m: Node) -> void:
 
 func apply_state(_instant: bool) -> void:
 	_mesh.visible = not state.taken
+	if _glint != null:
+		_glint.visible = not state.taken
+		set_process(not state.taken)
 	(_body.get_child(0) as CollisionShape3D).set_deferred(&"disabled", state.taken)
+
+
+func _process(delta: float) -> void:
+	if _glint == null:
+		return
+	_t += delta
+	# Slow, irregular breathing so the eye catches it without a strobe.
+	_glint.light_energy = 0.22 + 0.16 * (0.5 + 0.5 * sin(_t * 1.7 + float(id.hash() % 7)))

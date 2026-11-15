@@ -153,7 +153,8 @@ def _run_single(name: str, case: dict, port: int, log_dir: Path) -> tuple[bool, 
         base = [GODOT, "--headless", "--"]
     server = None
     if not case.get("no_server"):
-        srv_args = base + ["--server", f"--port={port}", f"--session={case.get('session', name)}", "--countdown=1", "--empty-timeout=30"]
+        srv_args = base + ["--server", f"--port={port}", f"--session={case.get('session', name)}", "--countdown=1", "--empty-timeout=30",
+                           f"--save-dir={(LOGS / 'saves').as_posix()}"]
         if not case.get("auth"):
             srv_args.append("--no-auth")
         srv_args += case.get("server", [])

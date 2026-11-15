@@ -422,7 +422,12 @@ func end_session(reason: String) -> void:
 	_quitting = true
 	log_line("session ending: %s" % reason)
 	if game != null and phase == Phase.IN_GAME:
-		game.save_to_disk()
+		# Solo keeps its checkpoint for "Continue Solo"; an online session has no resume
+		# path once its server is gone, so its save is removed instead of left behind.
+		if solo:
+			game.save_to_disk()
+		else:
+			SaveManager.delete(game._save_name())
 	phase = Phase.ENDED
 	for peer_id: int in live_peers():
 		Net.s_event.rpc_id(peer_id, &"session_end", {"reason": reason})

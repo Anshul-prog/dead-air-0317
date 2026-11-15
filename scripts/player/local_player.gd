@@ -92,6 +92,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pitch = clampf(_pitch - event.relative.y * sens, -1.45, 1.45)
 		rotation.y = _yaw
 		head.rotation.x = _pitch
+	if not Net.is_online():
+		return   # connection closing / closed: requests would only raise RPC errors
 	if event.is_action_pressed(&"flashlight"):
 		flashlight_on = not flashlight_on
 		AudioManager.play_ui(&"flashlight_click", -6.0)

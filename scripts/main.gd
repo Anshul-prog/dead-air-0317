@@ -15,6 +15,9 @@ const MENU_SCRIPT := "res://scripts/ui/main_menu.gd"
 const LOBBY_SCRIPT := "res://scripts/ui/lobby_menu.gd"
 
 var solo := false
+var _solo_session := ""
+var _solo_continue := false
+var _solo_attempt := 0
 var lobby: Dictionary = {}
 var last_join: Dictionary = {}       # {host, port, ticket, code} for reconnects
 var game: Node = null
@@ -155,14 +158,19 @@ func has_solo_save() -> bool:
 	return SaveManager.exists("solo")
 
 
-func start_solo(continue_game: bool) -> void:
+func start_solo(continue_game: bool, attempt: int = 0) -> void:
 	_hard_close()
 	solo = true
+	_solo_continue = continue_game
+	_solo_attempt = attempt
+	# A unique session id: if the random port is already taken by another server, the
+	# client would otherwise join that one. _on_welcomed checks the id and retries.
+	_solo_session = "solo-%08x%08x" % [randi(), randi()]
 	var port := 24600 + randi() % 380
 	var args: PackedStringArray = ["--headless"]
 	if OS.has_feature("editor"):
 		args.append_array(["--path", ProjectSettings.globalize_path("res://")])
-	args.append_array(["--", "--server", "--solo", "--no-auth", "--port=%d" % port, "--session=solo"])
+	args.append_array(["--", "--server", "--solo", "--no-auth", "--port=%d" % port, "--session=" + _solo_session])
 	if continue_game:
 		args.append("--continue")
 	_server_pid = OS.create_process(OS.get_executable_path(), args)
@@ -235,6 +243,16 @@ func _on_rejected(reason: String) -> void:
 
 
 func _on_welcomed(_slot: int, info: Dictionary) -> void:
+	if solo and String(info.get("session_id", "")) != _solo_session:
+		# Reached somebody else's server on that port: never play there.
+		_intentional_close = true
+		Net.close()
+		_kill_local_server()
+		if _solo_attempt < 4:
+			start_solo(_solo_continue, _solo_attempt + 1)
+		else:
+			failed.emit("Could not start the local game server (no free port).")
+		return
 	_welcomed = true
 	if solo:
 		Net.c_lobby_set.rpc_id(1, int(Settings.get_value("role")), true)

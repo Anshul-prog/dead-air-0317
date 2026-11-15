@@ -4,7 +4,14 @@ extends RefCounted
 ## saves (solo practice runs a local server, so its saves live on the player's PC).
 ## Clients only keep a small profile file (endings seen, last session).
 
-const DIR := "user://saves"
+const DEFAULT_DIR := "user://saves"
+## Test servers pass --save-dir=<path> so automated runs never touch the player's saves.
+static var DIR: String = _resolve_dir()
+
+
+static func _resolve_dir() -> String:
+	var d := String(Config.cmd_args().get("save-dir", ""))
+	return d if d != "" else DEFAULT_DIR
 
 
 static func _path(save_name: String) -> String:
