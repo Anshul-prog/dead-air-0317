@@ -350,7 +350,7 @@ func _process(delta: float) -> void:
 		p.vel += Vector3.DOWN * ServerMatch.GRAVITY * delta
 		var next: Vector3 = node.global_position + p.vel * delta
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(node.global_position, next,
-			Config.L_WORLD | Config.L_DOOR | Config.L_CEIL))
+			Config.L_WORLD | Config.L_DOOR | Config.L_CEIL | Config.L_PROP))
 		if hit.is_empty():
 			node.global_position = next
 			node.rotate_x(delta * 9.0)

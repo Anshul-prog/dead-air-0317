@@ -88,7 +88,11 @@ func run() -> void:
 	# The Listener now roams freely after phase 1 (may be anywhere, even in PATROL out of earshot), so place it
 	# within earshot (8 m from A, i.e. the corridor outside B's room) with A standing still, then start phase 2.
 	if me == 0:
+		# A stops at corridor cell (19,9): "/listener_here" puts the Listener 8 m east at (23,9),
+		# right outside the storage door. From (14,9) it was 10-15 m from B behind a 2 m wall -
+		# beyond the 9.3 m a sprint carries through one wall - so the case passed only by luck.
 		await bot.walk_to(bot.cell(a_cell[0][0], a_cell[0][1]), 5.8)
+		await bot.walk_to(bot.cell(19, 9), 3.0, true)
 		await bot.wait(1.0)
 		say("/listener_here")
 		await bot.wait(0.5)

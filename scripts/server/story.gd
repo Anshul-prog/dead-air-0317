@@ -27,6 +27,7 @@ func start() -> void:
 	index = 0
 	_reset_step_clock()
 	GameState.set_objective(StringName(StoryData.STEPS[0].id))
+	_eval_tasks()
 
 
 ## Development / test aid (server flag --start=<step id>): fast-forwards the story
@@ -44,6 +45,7 @@ func debug_jump(step_id: String) -> void:
 			if String(action[0]) not in ["listener_hear", "noise", "line"]:
 				_run(action)
 	_reset_step_clock()
+	_eval_tasks()
 	# Doors the team would have unlocked on the way are unlocked (not opened), so
 	# The Listener can follow its route exactly as it could in a real playthrough.
 	for door in m.facility.doors:
@@ -118,6 +120,7 @@ func load_save(d: Dictionary) -> void:
 		for action: Array in StoryData.STEPS[i].get("then", []):
 			if String(action[0]) in ["listener_lair", "listener_tune"]:
 				_run(action)
+	_eval_tasks()
 
 
 func _reset_step_clock() -> void:
@@ -142,6 +145,7 @@ func _physics_process(delta: float) -> void:
 			GameState.set_objective(StringName(StoryData.STEPS[index].id))
 		for action: Array in step.get("then", []):
 			_run(action)
+	_eval_tasks()
 	_tick_hints()
 	for beat: Dictionary in StoryData.BEATS:
 		var flag := StringName("beat_" + String(beat.id))
@@ -149,6 +153,26 @@ func _physics_process(delta: float) -> void:
 			GameState.set_flag(flag)
 			for action: Array in beat.get("then", []):
 				_run(action)
+
+
+## Evaluates the current objective group's task conditions and replicates the result
+## (GameState.data.tasks, only when it changes). Display only: never drives progression.
+func _eval_tasks() -> void:
+	var out: Array = []
+	if index >= 0 and index < StoryData.STEPS.size():
+		for t: Array in StoryData.tasks_for(StoryData.STEPS[index].id):
+			out.append(_satisfied(t[1]))
+	GameState.set_tasks(out)
+
+
+func _number(src: Array) -> int:
+	match String(src[0]):
+		"item":
+			return GameState.item_count(StringName(src[1]))
+		"state":
+			var o: Interactable = m.facility.items.get(StringName(src[1]))
+			return int(o.state.get(String(src[2]), 0)) if o != null else 0
+	return 0
 
 
 ## Progressive hints for the current objective (see StoryData "hints").
@@ -209,6 +233,16 @@ func _satisfied(cond: Array) -> bool:
 				if not _satisfied(cond[i]):
 					return false
 			return true
+		"stepdone":
+			var si := StoryData.index_of(cond[1])
+			return si >= 0 and si < index
+		"state_ge":
+			return _number(["state", cond[1], cond[2]]) >= int(cond[3])
+		"sum_ge":
+			var total := 0
+			for i in range(2, cond.size()):
+				total += _number(cond[i])
+			return total >= int(cond[1])
 	return false
 
 

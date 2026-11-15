@@ -1,8 +1,10 @@
 extends CanvasLayer
 ## Minimal in-game HUD: interaction dot + prompt, objective, notifications,
 ## subtitles, team status, pings, hold/revive progress, document viewer, journal
-## and the pause menu. Deliberately quiet: most elements fade out when idle.
+## and the pause menu. Deliberately quiet: most elements fade out when idle, except
+## the objective panel (top-left), which is always visible during normal play.
 
+const UI := preload("res://scripts/ui/ui_kit.gd")
 const C_TEXT := Color(0.82, 0.88, 0.87)
 const C_DIM := Color(0.55, 0.62, 0.62)
 const C_ACCENT := Color(0.86, 0.24, 0.18)
@@ -12,7 +14,29 @@ var game: ClientGame
 var _root: Control
 var _dot: ColorRect
 var _prompt: Label
-var _objective: Label
+var _tl: VBoxContainer
+var _obj_panel: PanelContainer
+var _obj_content: VBoxContainer
+var _obj_chapter: Label
+var _obj_title: Label
+var _obj_tasks: VBoxContainer
+var _obj_opt: VBoxContainer
+var _obj_trans: Label
+var _obj_hold := 0.0
+var _obj_primed := false
+var _prev_title := ""
+var _prev_idx := -1
+var _prev_tasks: Array = []
+var _prev_found: Array = []
+var _hint: Label
+var _guide: Label
+var _hint_id := ""
+var _hint_left := 0.0
+var _hint_gap := 2.0
+var _play_time := 0.0
+var _prompt_raw := ""
+var _looked := false
+var _ending_open := false
 var _area: Label
 var _notes: VBoxContainer
 var _subtitle: Label
@@ -41,6 +65,27 @@ var _subtitle_left := 0.0
 var _objective_text := ""
 var _quick: PanelContainer
 var _settings_screen: Node = null
+
+## Onboarding hints: shown once per application session; an action that was performed
+## once is never hinted again.
+static var _hints_done: Dictionary = {}
+static var _actions_done: Dictionary = {}
+const HINT_ORDER: Array[String] = ["interact", "throw", "move", "sprint", "crouch", "jump", "flashlight", "journal"]
+const HINT_TEXT: Dictionary = {
+	"move": "W A S D  -  move",
+	"sprint": "Shift  -  sprint   (LOUD: The Listener hears it from far away)",
+	"crouch": "Ctrl  -  crouch   (quiet)",
+	"jump": "Space  -  jump   (the landing is loud)",
+	"interact": "E  -  interact",
+	"flashlight": "F  -  flashlight",
+	"throw": "G  -  throw a distraction to pull The Listener away from you",
+	"journal": "Hold Tab  -  journal: objective, equipment, records",
+}
+const HINT_ACTION: Dictionary = {
+	"move": "move_forward", "sprint": "sprint", "crouch": "crouch", "jump": "jump",
+	"interact": "interact", "flashlight": "flashlight", "throw": "throw", "journal": "journal",
+}
+const HINT_AFTER: Dictionary = {"move": 3.0, "sprint": 11.0, "crouch": 19.0, "jump": 27.0, "flashlight": 36.0, "journal": 50.0}
 
 
 func setup(p_game: ClientGame) -> void:
@@ -77,6 +122,14 @@ func setup(p_game: ClientGame) -> void:
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(_prompt)
 
+	_guide = _label(15, C_DIM)
+	_guide.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_guide.position += Vector2(-300, 84)
+	_guide.custom_minimum_size = Vector2(600, 0)
+	_guide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_root.add_child(_guide)
+
 	_hold_bar = ProgressBar.new()
 	_hold_bar.show_percentage = false
 	_hold_bar.custom_minimum_size = Vector2(220, 6)
@@ -86,19 +139,16 @@ func setup(p_game: ClientGame) -> void:
 	_hold_bar.visible = false
 	_root.add_child(_hold_bar)
 
-	var tl := VBoxContainer.new()
-	tl.position = Vector2(36, 30)
-	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(tl)
+	_tl = VBoxContainer.new()
+	_tl.position = Vector2(36, 30)
+	_tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_tl)
 	_area = _label(15, C_DIM)
-	tl.add_child(_area)
-	_objective = _label(19, C_TEXT)
-	_objective.custom_minimum_size = Vector2(520, 0)
-	_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tl.add_child(_objective)
+	_tl.add_child(_area)
+	_build_objective_panel()
 	_notes = VBoxContainer.new()
 	_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tl.add_child(_notes)
+	_tl.add_child(_notes)
 
 	_team = VBoxContainer.new()
 	_team.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -127,6 +177,14 @@ func setup(p_game: ClientGame) -> void:
 	_noise_bar.size = Vector2(0, 3)
 	_noise_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	nb_back.add_child(_noise_bar)
+
+	_hint = _label(16, Color(0.86, 0.9, 0.88))
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_hint.position += Vector2(-450, -84)
+	_hint.custom_minimum_size = Vector2(900, 0)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.modulate.a = 0.0
+	_root.add_child(_hint)
 
 	_subtitle = _label(22, Color(0.95, 0.95, 0.9))
 	_subtitle.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -212,6 +270,12 @@ func setup(p_game: ClientGame) -> void:
 		get_tree().quit())
 
 	_root.add_child(_center_msg)
+	GameState.changed.connect(_refresh_objective)
+	Settings.changed.connect(func(key: String) -> void:
+		if key == "hud_scale" or key == "hud_opacity":
+			_apply_hud_settings())
+	_apply_hud_settings()
+	_refresh_objective()
 	_fade = ColorRect.new()
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.color = Color(0, 0, 0, 1)
@@ -271,6 +335,9 @@ func _button(parent: Control, text: String, cb: Callable) -> Button:
 
 # --- API used by ClientGame -------------------------------------------------------------------
 func set_prompt(text: String) -> void:
+	_prompt_raw = text
+	if text != "":
+		_looked = true
 	_prompt.text = ("[ E ]  " + text) if text != "" else ""
 	_dot.color.a = 0.9 if text != "" else 0.45
 
@@ -287,14 +354,10 @@ func notify(text: String) -> void:
 	tw.tween_callback(l.queue_free)
 
 
+## The objective panel is driven by GameState.changed; kept for ClientGame.
 func show_objective(text: String) -> void:
 	_objective_text = text
-	_objective.text = "> " + text
-	_objective.modulate.a = 1.0
-	AudioManager.play_ui(&"ui_back", -10.0)
-	var tw := _objective.create_tween()
-	tw.tween_interval(7.0)
-	tw.tween_property(_objective, "modulate:a", 0.0, 2.0)
+	_refresh_objective()
 
 
 func show_area(text: String) -> void:
@@ -369,6 +432,7 @@ func show_ending(ending: String) -> void:
 	var path := "res://scripts/ui/ending_screen.gd"
 	if ResourceLoader.exists(path):
 		var scr: Node = (load(path) as Script).new()
+		_ending_open = true
 		add_child(scr)
 		scr.call(&"setup", game, ending)
 	else:
@@ -396,6 +460,230 @@ func chat(who: String, text: String) -> void:
 
 func set_debug(on: bool) -> void:
 	_debug.visible = on
+
+
+
+# --- objective panel -------------------------------------------------------------------------
+func _build_objective_panel() -> void:
+	_obj_panel = PanelContainer.new()
+	var sb := UI.box(Color(UI.PANEL.r, UI.PANEL.g, UI.PANEL.b, 0.8), UI.ACCENT, 0, 16.0, 12.0)
+	sb.border_width_left = 3
+	_obj_panel.add_theme_stylebox_override(&"panel", sb)
+	_obj_panel.custom_minimum_size = Vector2(490, 0)
+	_obj_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tl.add_child(_obj_panel)
+	_obj_content = VBoxContainer.new()
+	_obj_content.add_theme_constant_override(&"separation", 3)
+	_obj_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_obj_panel.add_child(_obj_content)
+	_obj_chapter = UI.label("", 15, C_DIM, 2)
+	_obj_content.add_child(_obj_chapter)
+	_obj_content.add_child(UI.label("CURRENT OBJECTIVE", 14, UI.ACCENT, 2))
+	_obj_title = UI.wrapped("", 25, C_TEXT, 458.0)
+	_obj_content.add_child(_obj_title)
+	_obj_content.add_child(UI.spacer(2))
+	_obj_tasks = VBoxContainer.new()
+	_obj_tasks.add_theme_constant_override(&"separation", 2)
+	_obj_content.add_child(_obj_tasks)
+	_obj_opt = VBoxContainer.new()
+	_obj_opt.add_theme_constant_override(&"separation", 1)
+	_obj_content.add_child(_obj_opt)
+	_obj_trans = UI.wrapped("", 22, C_TEXT, 458.0)
+	_obj_trans.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_obj_trans.visible = false
+	_obj_panel.add_child(_obj_trans)
+
+
+func _apply_hud_settings() -> void:
+	var sc := clampf(float(Settings.get_value("hud_scale")), 0.8, 1.3)
+	var op := clampf(float(Settings.get_value("hud_opacity")), 0.4, 1.0)
+	_tl.scale = Vector2(sc, sc)
+	_tl.modulate.a = op
+	_hint.self_modulate.a = op
+	_guide.self_modulate.a = op
+
+
+func _task_row(text: String, done: bool, current: bool, optional: bool, flash: bool) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bar := ColorRect.new()
+	bar.custom_minimum_size = Vector2(2, 0)
+	bar.color = UI.ACCENT if current else Color(0, 0, 0, 0)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(bar)
+	var col := Color(0.96, 0.98, 0.97)
+	if done:
+		col = Color(UI.GOOD.r, UI.GOOD.g, UI.GOOD.b, 0.45 if optional else 0.62)
+	elif optional:
+		col = Color(C_DIM.r, C_DIM.g, C_DIM.b, 0.8)
+	elif not current:
+		col = Color(C_DIM.r, C_DIM.g, C_DIM.b, 0.95)
+	var l := _label(17 if optional else 20, col)
+	l.text = "%s  %s" % ["[x]" if done else "[ ]", text]
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(440, 0)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	if flash:
+		l.modulate = Color(2.2, 2.2, 2.0)
+		var tw := l.create_tween()
+		tw.tween_property(l, "modulate", Color.WHITE, 1.4)
+	return row
+
+
+func _clear(box: Control) -> void:
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+
+
+## Rebuilds the panel from the replicated team state (objective step, server-evaluated
+## task booleans, found collectibles). Every player sees the same thing.
+func _refresh_objective() -> void:
+	if _obj_panel == null:
+		return
+	var id := String(GameState.data.get("objective", ""))
+	var idx := StoryData.index_of(id)
+	var title := StoryData.objective_for(id)
+	var chapter := StoryData.chapter_for(id)
+	var defs: Array = StoryData.tasks_for(id)
+	var bools: Array = GameState.data.get("tasks", [])
+	var found: Array = GameState.data.get("found", [])
+	var opts: Array = StoryData.optional_for(chapter)
+	var flash_tasks: Array[int] = []
+	var flash_opts: Array[int] = []
+	var tick := false
+	if _obj_primed and title != "":
+		if _prev_title != "" and title != _prev_title and idx > _prev_idx:
+			_obj_hold = 2.6
+			_obj_trans.text = "%s COMPLETE - NEXT OBJECTIVE" % _prev_title.to_upper()
+			AudioManager.play_ui(&"ui_back", -8.0)
+		elif title == _prev_title:
+			for i in defs.size():
+				if i < bools.size() and bool(bools[i]) and not (i < _prev_tasks.size() and bool(_prev_tasks[i])):
+					flash_tasks.append(i)
+					tick = true
+		for i in opts.size():
+			var fid := String(opts[i][1][1])
+			if found.has(fid) and not _prev_found.has(fid):
+				flash_opts.append(i)
+				tick = true
+	if tick:
+		AudioManager.play_ui(&"ui_hover", -9.0)
+	_prev_title = title
+	_prev_idx = idx
+	_prev_tasks = bools.duplicate()
+	_prev_found = found.duplicate()
+	_obj_primed = true
+	_obj_chapter.text = chapter
+	_obj_title.text = title
+	_clear(_obj_tasks)
+	var cur := -1
+	for i in defs.size():
+		if not (i < bools.size() and bool(bools[i])):
+			cur = i
+			break
+	for i in defs.size():
+		var done: bool = i < bools.size() and bool(bools[i])
+		_obj_tasks.add_child(_task_row(String(defs[i][0]), done, i == cur, false, flash_tasks.has(i)))
+	if defs.is_empty() and id != "":
+		_obj_tasks.add_child(_task_row(StoryData.text_for(StringName(id)), false, true, false, false))
+	_clear(_obj_opt)
+	if not opts.is_empty():
+		_obj_opt.add_child(UI.spacer(4))
+		_obj_opt.add_child(UI.label("OPTIONAL", 14, C_DIM, 2))
+		for i in opts.size():
+			_obj_opt.add_child(_task_row(String(opts[i][0]), found.has(String(opts[i][1][1])), false, true, flash_opts.has(i)))
+
+
+## Text version for the journal.
+func _objective_block(indent: String) -> String:
+	var id := String(GameState.data.get("objective", ""))
+	var bools: Array = GameState.data.get("tasks", [])
+	var found: Array = GameState.data.get("found", [])
+	var chapter := StoryData.chapter_for(id)
+	var t := "%s\n\nCURRENT OBJECTIVE\n%s%s\n" % [chapter, indent, StoryData.objective_for(id)]
+	var defs: Array = StoryData.tasks_for(id)
+	for i in defs.size():
+		t += "%s%s  %s\n" % [indent, "[x]" if (i < bools.size() and bool(bools[i])) else "[ ]", String(defs[i][0])]
+	var opts: Array = StoryData.optional_for(chapter)
+	if not opts.is_empty():
+		t += "\nOPTIONAL\n"
+		for o: Array in opts:
+			t += "%s%s  %s\n" % [indent, "[x]" if found.has(String(o[1][1])) else "[ ]", String(o[0])]
+	return t
+
+
+# --- onboarding hints and puzzle guidance ---------------------------------------------------------
+func _guide_for(p: String) -> String:
+	if p == "":
+		return ""
+	if p.begins_with("Transmitter (missing"):
+		return "Arming needs the activation key and reel 0317, both carried by the team."
+	if p.begins_with("Hold to arm the Transmitter"):
+		return "Arming is a long hold and noisy. Make sure the way back is clear first."
+	if p.contains("BROADCAST") or p.contains("SILENCE") or p.contains("CONFIRM") or p.contains("transmitter not armed") or p.contains("second team member"):
+		return "A final choice that cannot be undone. A second player must confirm the same one - talk first."
+	if p.begins_with("Hold to arm") or p.contains("ARMED"):
+		return "Two panels, two people. Arm yours, then the partner must arm the other before the window closes."
+	if p.begins_with("Turn "):
+		return "E steps the dial. The right carrier is written down somewhere in this facility - find it first."
+	if p.begins_with("Throw ") and p.contains("lock carrier"):
+		return "Set the dials, then throw the lock lever to commit the carrier."
+	if p.begins_with("Distribution Panel") or p.begins_with("Install Fuse"):
+		return "Fuses are consumed on install. Bring them here and hold E to seat each one."
+	if p.contains("Generator"):
+		return "The generator needs a working circuit first. Starting it is very loud."
+	return ""
+
+
+func _hint_eligible(id: String) -> bool:
+	if _hints_done.has(id) or _actions_done.has(HINT_ACTION[id]):
+		return false
+	if id == "jump" and not InputMap.has_action(&"jump"):
+		return false
+	match id:
+		"interact":
+			return _looked
+		"throw":
+			var my := game.my_data()
+			return int(my.get("distractions", 0)) > 0 \
+				and StoryData.index_of(GameState.data.get("objective", "")) >= StoryData.index_of("fuses")
+		"sprint", "crouch", "jump", "flashlight", "journal":
+			return _actions_done.has("move_forward") and _play_time >= float(HINT_AFTER[id])
+	return _play_time >= float(HINT_AFTER[id])
+
+
+func _tick_hints(delta: float, overlay: bool) -> void:
+	for id: String in HINT_ACTION:
+		var a: String = HINT_ACTION[id]
+		if InputMap.has_action(a) and Input.is_action_just_pressed(a) and game.player.input_enabled:
+			_actions_done[a] = true
+	if HINT_ACTION.has(_hint_id) and _actions_done.has(HINT_ACTION[_hint_id]):
+		_hint_left = minf(_hint_left, 0.6)
+	if overlay:
+		_hint.modulate.a = 0.0
+		return
+	if _hint_left > 0.0:
+		_hint_left -= delta
+		_hint.modulate.a = clampf(minf(_hint_left / 0.6, (6.5 - _hint_left) / 0.4), 0.0, 1.0)
+		if _hint_left <= 0.0:
+			_hint_id = ""
+			_hint_gap = 2.5
+		return
+	_hint.modulate.a = 0.0
+	_play_time += delta
+	_hint_gap -= delta
+	if _hint_gap > 0.0:
+		return
+	for id: String in HINT_ORDER:
+		if _hint_eligible(id):
+			_hints_done[id] = true
+			_hint_id = id
+			_hint.text = String(HINT_TEXT[id])
+			_hint_left = 6.5
+			return
 
 
 # --- input ---------------------------------------------------------------------------------------
@@ -450,7 +738,7 @@ func _open_settings() -> void:
 
 
 func _refresh_journal() -> void:
-	var t := "OBJECTIVE\n  %s\n\nTEAM EQUIPMENT\n" % _objective_text
+	var t := _objective_block("  ") + "\nTEAM EQUIPMENT\n"
 	var any := false
 	for id: String in GameState.data.items:
 		var n := int(GameState.data.items[id])
@@ -467,7 +755,7 @@ func _refresh_journal() -> void:
 	for id: String in found:
 		var title := String(Lore.DOCS.get(id, Lore.TAPES.get(id, {})).get("title", id))
 		t += "  - %s\n" % title
-	t += "\nCONTROLS\n  WASD move   Shift sprint   Ctrl crouch   E interact   F torch\n  G throw distraction   H decoy   Q ping   C quick message   V call for help"
+	t += "\nCONTROLS\n  WASD move   Shift sprint   Ctrl crouch   Space jump   E interact   F torch\n  G throw distraction   H decoy   Q ping   C quick message   V call for help"
 	_journal_body.text = t
 
 
@@ -477,6 +765,16 @@ func _process(delta: float) -> void:
 		return
 	var my := game.my_data()
 	var cam := game.player.camera
+	# Objective panel: always visible in normal play; hidden under documents, menus, ending.
+	var overlay := _doc.visible or _pause.visible or _settings_screen != null or _ending_open
+	_obj_panel.visible = not overlay and String(GameState.data.get("objective", "")) != ""
+	if _obj_hold > 0.0:
+		_obj_hold -= delta
+	_obj_content.visible = _obj_hold <= 0.0
+	_obj_trans.visible = _obj_hold > 0.0
+	_guide.text = _guide_for(_prompt_raw)
+	_guide.visible = not overlay and _guide.text != ""
+	_tick_hints(delta, overlay)
 	# Subtitles
 	if _subtitle_left > 0.0:
 		_subtitle_left -= delta

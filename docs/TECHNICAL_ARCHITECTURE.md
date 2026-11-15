@@ -63,6 +63,13 @@ and connects over loopback. There is **no** host/listen-server mode: one code pa
   client, meshes/lights on clients. Grid queries: `surface_at`, `zone_at`,
   `room_name_at`, `is_walkable`, `spawn_point`, `patrol_points`, `marker`, `door_at`.
   Optional client-only `facility_dressing.gd` (`build(facility)`) adds props.
+* `solid_props.gd` `SolidProps` — **pure data**: every solid floor-standing prop
+  (`generate()`, wall-hugging, <= 0.6 m deep, never on door / object / spawn / patrol
+  cells) plus `object_placement(o)` (pickup / readable stands moved against a wall,
+  hiding spots facing the room). Facility builds their colliders on L_WORLD on both
+  sides (server ray, navmesh, noise occlusion, client capsule agree); the dressing only
+  renders `facility.solid_props`. Interactables add their own `add_solid_box()`.
+  Interactables live under `Facility.nav_region` so the navmesh bake sees them.
 * `interactable.gd` `Interactable` — base class. `state` (JSON-safe dict, replicated),
   `prompt(my)`, `hold_time(rec, arg)`, `can_interact(rec, m)`,
   `server_interact(rec, arg, m)`, `apply_state(instant)`. An object type `"foo"` in

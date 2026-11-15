@@ -17,6 +17,9 @@ func _build() -> void:
 	_lever = add_box_mesh(Vector3(0.1, 0.45, 0.1), Vector3(0, 1.2, 0.15), Color(0.85, 0.15, 0.1), 0.7)
 	_lamp = add_box_mesh(Vector3(0.14, 0.14, 0.06), Vector3(0, 1.58, 0.1), Color(0.9, 0.15, 0.1), 1.6)
 	add_interact_box(Vector3(0.62, 1.0, 0.45), Vector3(0, 1.2, 0.1))
+	# Pedestal down to the floor (node is 0.3 m from the wall).
+	add_box_mesh(Vector3(0.6, 0.85, 0.4), Vector3(0, 0.425, -0.1), Color(0.15, 0.16, 0.17), 0.0, 0.5)
+	add_solid_box(Vector3(0.6, 1.65, 0.45), Vector3(0, 0.825, -0.075))
 
 
 ## Current dial values as text, e.g. "3-1-7" (works on server and clients).

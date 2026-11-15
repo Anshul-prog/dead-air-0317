@@ -15,7 +15,11 @@ var items: Dictionary = {}          # id -> Interactable
 var doors: Array[Door] = []
 var nav_region: NavigationRegion3D
 var lights: Array[Dictionary] = []  # {node, base, flicker, powered}
+## Solid furniture / machinery (SolidProps.generate()); colliders built on both sides,
+## meshes by the client-only dressing.
+var solid_props: Array = []
 var _world_body: StaticBody3D
+var _prop_body: StaticBody3D
 var _ceil_body: StaticBody3D
 var _surfaces: Dictionary = {}      # material key -> SurfaceTool
 var _items_root: Node3D
@@ -35,15 +39,23 @@ func build(p_visual: bool) -> void:
 	_world_body.collision_layer = Config.L_WORLD
 	_world_body.collision_mask = 0
 	nav_region.add_child(_world_body)
+	_prop_body = StaticBody3D.new()
+	_prop_body.name = "PropBody"
+	_prop_body.collision_layer = Config.L_PROP
+	_prop_body.collision_mask = 0
+	nav_region.add_child(_prop_body)
 	_ceil_body = StaticBody3D.new()
 	_ceil_body.name = "Ceilings"
 	_ceil_body.collision_layer = Config.L_CEIL
 	_ceil_body.collision_mask = 0
 	add_child(_ceil_body)
+	# Interactables live under the nav region so the server's navmesh bake also parses
+	# their solid bodies (L_WORLD); doors (L_DOOR) and pick volumes (L_INTERACT) are ignored.
 	_items_root = Node3D.new()
 	_items_root.name = "Items"
-	add_child(_items_root)
+	nav_region.add_child(_items_root)
 	_build_collision()
+	_build_solid_props()
 	_build_doors()
 	for o: Dictionary in FacilityMap.OBJECTS:
 		_spawn_object(o)
@@ -69,7 +81,7 @@ func bake_navigation() -> void:
 	nm.agent_height = 2.0
 	nm.agent_max_climb = 0.25
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	nm.geometry_collision_mask = Config.L_WORLD
+	nm.geometry_collision_mask = Config.L_WORLD | Config.L_PROP
 	nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
 	nm.filter_baking_aabb = AABB(Vector3(-2, -1.0, -2), Vector3(cols * FacilityMap.CELL + 4, 2.2, rows * FacilityMap.CELL + 4))
 	nav_region.navigation_mesh = nm
@@ -236,6 +248,21 @@ func _build_collision() -> void:
 	_add_box(_world_body, Vector3(total_w + 0.5, 4.5, total_d * 0.5), Vector3(1, 10, total_d + 2))
 
 
+## One box per solid prop on the world body: server movement ray, navmesh bake, noise
+## occlusion and the client capsule all see the same furniture.
+func _build_solid_props() -> void:
+	solid_props = SolidProps.generate()
+	for p: Dictionary in solid_props:
+		var size: Vector3 = p.size
+		var h := SolidProps.collider_height(p)
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(size.x, h, size.z)
+		cs.shape = box
+		cs.transform = Transform3D(Basis(Vector3.UP, float(p.yaw)), (p.pos as Vector3) + Vector3(0, h * 0.5, 0))
+		_prop_body.add_child(cs)
+
+
 func _is_boundary_solid(cx: int, cz: int) -> bool:
 	if is_open_cell(cell_char(cx, cz)):
 		return false
@@ -311,9 +338,10 @@ func _spawn_object(o: Dictionary) -> void:
 				return
 			node = (load(path) as Script).new()
 	_items_root.add_child(node)
-	var off: Array = o.get("off", [0.0, 0.0])
-	node.position = cell_pos(o.cell) + Vector3(float(off[0]), 0, float(off[1]))
-	node.rotation_degrees.y = float(o.get("rot", 0.0))
+	var place := SolidProps.object_placement(o)
+	node.position = place.pos
+	node.rotation.y = float(place.yaw)
+	node.stand_back = float(place.stand_back)
 	var id := StringName(o.id)
 	assert(not items.has(id), "duplicate object id %s" % id)
 	node.setup(id, o, self, visual)

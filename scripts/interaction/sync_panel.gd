@@ -19,6 +19,9 @@ func _build() -> void:
 	_handle = add_box_mesh(Vector3(0.5, 0.1, 0.1), Vector3(0, 1.15, 0.16), Color(0.9, 0.6, 0.1), 0.5)
 	_lamp = add_box_mesh(Vector3(0.2, 0.2, 0.06), Vector3(0, 1.65, 0.11), Color(0.9, 0.15, 0.1), 1.6)
 	add_interact_box(Vector3(1.1, 1.3, 0.45), Vector3(0, 1.3, 0.1))
+	# Floor-standing cabinet under the panel (node is 0.2 m from the wall).
+	add_box_mesh(Vector3(1.0, 0.7, 0.3), Vector3(0, 0.35, -0.05), Color(0.17, 0.16, 0.14), 0.0, 0.5)
+	add_solid_box(Vector3(1.0, 1.9, 0.4), Vector3(0, 0.95, 0))
 	set_physics_process(false)
 
 

@@ -42,7 +42,7 @@ var _land_dip := 0.0
 
 func _ready() -> void:
 	collision_layer = Config.L_PLAYER
-	collision_mask = Config.L_WORLD | Config.L_DOOR | Config.L_CEIL
+	collision_mask = Config.L_WORLD | Config.L_DOOR | Config.L_CEIL | Config.L_PROP
 	floor_snap_length = 0.3
 	_capsule = CapsuleShape3D.new()
 	_capsule.radius = 0.34
@@ -109,7 +109,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if state == Config.PState.DOWNED or state == Config.PState.BEING_REVIVED:
 			Net.c_call_help.rpc_id(1)
 	elif event.is_action_pressed(&"ping"):
-		var hit := _ray(40.0, Config.L_WORLD | Config.L_DOOR)
+		var hit := _ray(40.0, Config.L_WORLD | Config.L_DOOR | Config.L_PROP)
 		if not hit.is_empty():
 			Net.c_ping.rpc_id(1, hit.position, 0)
 
@@ -154,7 +154,7 @@ func _update_focus() -> void:
 	if hidden:
 		text = "Leave hiding place"
 	elif _alive() and input_enabled:
-		var hit := _ray(REACH, Config.L_WORLD | Config.L_DOOR | Config.L_INTERACT)
+		var hit := _ray(REACH, Config.L_WORLD | Config.L_DOOR | Config.L_INTERACT | Config.L_PROP)
 		if not hit.is_empty():
 			var col: Object = hit.collider
 			if col.has_meta(&"interactable"):

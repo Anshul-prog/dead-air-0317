@@ -15,6 +15,9 @@ func _build() -> void:
 	_lever = add_box_mesh(Vector3(0.09, 0.4, 0.09), Vector3(0, 1.25, 0.14), Color(0.85, 0.55, 0.1), 0.6)
 	_lamp = add_box_mesh(Vector3(0.12, 0.12, 0.06), Vector3(0.22, 1.55, 0.1), Color(0.2, 0.9, 0.4), 1.6)
 	add_interact_box(Vector3(0.9, 1.1, 0.5), Vector3(0, 1.25, 0.1))
+	# Floor-standing cabinet under the breaker (node is 0.2 m from the wall).
+	add_box_mesh(Vector3(0.7, 0.8, 0.3), Vector3(0, 0.4, -0.05), Color(0.16, 0.17, 0.17), 0.0, 0.5)
+	add_solid_box(Vector3(0.7, 1.7, 0.4), Vector3(0, 0.85, 0))
 
 
 func _is_on() -> bool:

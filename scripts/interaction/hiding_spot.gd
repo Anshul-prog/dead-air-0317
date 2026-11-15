@@ -10,6 +10,10 @@ func _build() -> void:
 	add_box_mesh(Vector3(0.8, 2.0, 0.7), Vector3(0, 1.0, 0), Color(0.2, 0.26, 0.28), 0.0, 0.6)
 	add_box_mesh(Vector3(0.5, 0.06, 0.02), Vector3(0, 1.6, 0.36), Color(0.05, 0.05, 0.05))
 	add_interact_box(Vector3(0.9, 2.0, 0.9), Vector3(0, 1.0, 0))
+	# Solid on both sides. The hidden player sits inside it, but neither side moves a
+	# hidden player (server ignores c_move, the client skips move_and_slide) and leaving
+	# teleports 1 m out of the front (SolidProps.object_placement faces it into the room).
+	add_solid_box(Vector3(0.8, 2.0, 0.7), Vector3(0, 1.0, 0))
 
 
 func prompt(my: Dictionary) -> String:

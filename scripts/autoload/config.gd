@@ -13,6 +13,9 @@ const L_DOOR := 2
 const L_INTERACT := 4
 const L_PLAYER := 8
 const L_CEIL := 16
+## Furniture, machinery and solid interactables: they stop bodies, thrown objects and the
+## navmesh, but NOT sound - noise occlusion only looks at walls (L_WORLD) and doors.
+const L_PROP := 32
 
 enum PState { NORMAL, INJURED, DOWNED, BEING_REVIVED, ELIMINATED, SPECTATING, DISCONNECTED }
 enum Role { TECHNICIAN, ANALYST, OPERATIVE, MEDIC }

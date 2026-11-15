@@ -23,6 +23,7 @@ func _build() -> void:
 	add_box_mesh(Vector3(1.1, 0.5, 0.08), Vector3(0, 1.3, -0.2), col, 0.9)
 	_lamp = add_box_mesh(Vector3(0.3, 0.12, 0.3), Vector3(0, 1.06, 0.1), col, 0.3)
 	add_interact_box(Vector3(1.4, 1.6, 0.9), Vector3(0, 0.8, 0))
+	add_solid_box(Vector3(1.3, 1.6, 0.7), Vector3(0, 0.8, 0))
 	if visual:
 		var label := Label3D.new()
 		label.text = "BROADCAST" if broadcast else "SILENCE"

@@ -18,9 +18,11 @@ func _build() -> void:
 	state = {"taken": false}
 	var item: String = def.get("item", "")
 	# A small stand so items are easy to spot at flashlight height.
-	add_box_mesh(Vector3(0.5, 0.8, 0.5), Vector3(0, 0.4, 0), Color(0.16, 0.17, 0.17), 0.0, 0.1)
-	_mesh = add_box_mesh(Vector3(0.22, 0.08, 0.14), Vector3(0, 0.86, 0), KEY_COLORS.get(item, Color.WHITE), 0.5)
+	add_box_mesh(Vector3(0.5, 0.8, 0.5), Vector3(0, 0.4, -stand_back), Color(0.16, 0.17, 0.17), 0.0, 0.1)
+	_mesh = add_box_mesh(Vector3(0.22, 0.08, 0.14), Vector3(0, 0.86, -stand_back * 0.6), KEY_COLORS.get(item, Color.WHITE), 0.5)
 	_body = add_interact_box(Vector3(0.6, 0.5, 0.6), Vector3(0, 0.95, 0))
+	# The stand is solid (Facility puts it against a wall, clear of the cell centre).
+	add_solid_box(Vector3(0.5, 1.6, 0.5), Vector3(0, 0.8, -stand_back))
 
 
 func prompt(_my: Dictionary) -> String:

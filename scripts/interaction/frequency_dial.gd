@@ -15,6 +15,9 @@ func _build() -> void:
 	add_box_mesh(Vector3(0.6, 0.7, 0.2), Vector3(0, 1.2, 0), Color(0.16, 0.18, 0.19), 0.0, 0.6)
 	_knob = add_box_mesh(Vector3(0.22, 0.22, 0.1), Vector3(0, 1.05, 0.14), Color(0.75, 0.75, 0.7), 0.15, 0.8)
 	add_interact_box(Vector3(0.62, 0.8, 0.45), Vector3(0, 1.2, 0.1))
+	# Pedestal down to the floor (node is 0.3 m from the wall).
+	add_box_mesh(Vector3(0.6, 0.85, 0.4), Vector3(0, 0.425, -0.1), Color(0.15, 0.16, 0.17), 0.0, 0.5)
+	add_solid_box(Vector3(0.6, 1.65, 0.45), Vector3(0, 0.825, -0.075))
 	if visual:
 		_digit = Label3D.new()
 		_digit.font_size = 96

@@ -14,6 +14,9 @@ var facility: Node3D = null
 ## True on clients with a renderer; false on the headless server.
 var visual := false
 var display_name := ""
+## Pickup / readable stands: how far the stand sits behind the node towards the wall
+## (local -Z). Set by Facility from SolidProps.object_placement() before setup().
+var stand_back := 0.0
 
 
 func setup(p_id: StringName, p_def: Dictionary, p_facility: Node3D, p_visual: bool) -> void:
@@ -72,6 +75,27 @@ func set_state(s: Dictionary, instant: bool = false) -> void:
 func add_interact_box(size: Vector3, offset: Vector3 = Vector3.ZERO, extra_layers: int = 0) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.collision_layer = Config.L_INTERACT | extra_layers
+	body.collision_mask = 0
+	body.set_meta(&"interactable", self)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	body.position = offset
+	add_child(body)
+	return body
+
+
+## Adds a solid body (L_WORLD) built on the server AND on clients, so players, the
+## server's movement ray, noise occlusion and the navmesh bake (Facility keeps the items
+## under its nav region) all treat the object as an obstacle. It carries the
+## "interactable" meta so the client's focus ray still finds the object when it hits
+## this body first. Keep it at least Config-jump-proof tall (>= 1.5 m).
+func add_solid_box(size: Vector3, offset: Vector3 = Vector3.ZERO) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = "Solid"
+	body.collision_layer = Config.L_PROP
 	body.collision_mask = 0
 	body.set_meta(&"interactable", self)
 	var shape := CollisionShape3D.new()

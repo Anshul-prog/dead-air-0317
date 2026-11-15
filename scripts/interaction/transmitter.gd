@@ -21,6 +21,7 @@ func _build() -> void:
 	for i in 3:
 		_rings.append(add_box_mesh(Vector3(2.6 - i * 0.6, 0.1, 2.6 - i * 0.6), Vector3(0, 3.6 + i * 1.6, 0), Color(0.35, 0.4, 0.45), 0.2, 0.9))
 	add_interact_box(Vector3(2.3, 2.2, 2.3), Vector3(0, 1.1, 0))
+	add_solid_box(Vector3(2.2, 2.0, 2.2), Vector3(0, 1.0, 0))
 	if visual:
 		_light = OmniLight3D.new()
 		_light.position = Vector3(0, 3.0, 0)

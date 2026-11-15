@@ -271,7 +271,7 @@ func _blocked(from: Vector3, to: Vector3) -> bool:
 	var b := Vector3(to.x, 0.65, to.z)
 	if a.is_equal_approx(b):
 		return false
-	var q := PhysicsRayQueryParameters3D.create(a, b, Config.L_WORLD | Config.L_DOOR)
+	var q := PhysicsRayQueryParameters3D.create(a, b, Config.L_WORLD | Config.L_DOOR | Config.L_PROP)
 	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
@@ -464,7 +464,7 @@ func _tick_projectiles(delta: float) -> void:
 		p.life += delta
 		p.vel += Vector3.DOWN * GRAVITY * delta
 		var next: Vector3 = p.pos + p.vel * delta
-		var q := PhysicsRayQueryParameters3D.create(p.pos, next, Config.L_WORLD | Config.L_DOOR | Config.L_CEIL)
+		var q := PhysicsRayQueryParameters3D.create(p.pos, next, Config.L_WORLD | Config.L_DOOR | Config.L_CEIL | Config.L_PROP)
 		var hit := space.intersect_ray(q)
 		if hit.is_empty():
 			p.pos = next

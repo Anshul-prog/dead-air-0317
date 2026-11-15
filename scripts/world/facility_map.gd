@@ -159,7 +159,9 @@ const DOORS: Dictionary = {
 ## rot = degrees around Y. Types are resolved in Facility._spawn_object().
 const OBJECTS: Array[Dictionary] = [
 	{"t": "pickup", "id": "card", "cell": [2, 13], "item": "access_card", "name": "Maintenance Access Card"},
-	{"t": "readable", "id": "doc_decom", "cell": [3, 8], "kind": "doc", "name": "Decommissioning Notice"},
+	# Explicit offset: this cell is the "reception" checkpoint (slot 0) and has no wall to
+	# put the (solid) stand against, so keep the stand clear of the respawn point.
+	{"t": "readable", "id": "doc_decom", "cell": [3, 8], "off": [0.0, -0.62], "kind": "doc", "name": "Decommissioning Notice"},
 	{"t": "readable", "id": "term_security", "cell": [8, 8], "kind": "terminal", "name": "Security Terminal"},
 	{"t": "pickup", "id": "dist_sec", "cell": [9, 10], "item": "distraction", "count": 2, "name": "Loose Bolts"},
 	{"t": "pickup", "id": "fuse_a", "cell": [25, 5], "item": "fuse", "name": "Electrical Fuse"},

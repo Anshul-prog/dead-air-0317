@@ -92,6 +92,8 @@ func _build_video(page: VBoxContainer) -> void:
 func _build_game(page: VBoxContainer) -> void:
 	_slider_row(page, "Mouse sensitivity", "mouse_sensitivity", 0.05, 1.0, 0.01, func(v: float) -> String: return "%.2f" % v)
 	_toggle_row(page, "Subtitles", "subtitles")
+	_slider_row(page, "HUD scale", "hud_scale", 0.8, 1.3, 0.05, func(v: float) -> String: return "%d%%" % roundi(v * 100.0))
+	_slider_row(page, "HUD opacity", "hud_opacity", 0.4, 1.0, 0.05, func(v: float) -> String: return "%d%%" % roundi(v * 100.0))
 	_toggle_row(page, "Camera shake", "camera_shake")
 
 

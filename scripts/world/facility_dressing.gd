@@ -1,37 +1,35 @@
 extends Node3D
 ## Client-only set dressing for Northline-9. Everything here is derived from
 ## FacilityMap data at build time (no hard-coded coordinates), is deterministic,
-## has NO colliders, and all repeated props go through MultiMesh batches.
+## and all repeated props go through MultiMesh batches. It has NO colliders of its own:
+## every floor-standing prop a player could walk into is a SOLID prop from SolidProps
+## (Facility builds its collider on the server and on clients; this file only renders
+## facility.solid_props). Everything else placed here is small clutter, mounted on a
+## wall or the ceiling, or overhead.
 ## Also owns the outdoor-only moon light + rain and the indoor dust motes.
 
-const KINDS := [
-	["server", "server"], ["processing", "server"], ["archive", "archive"], ["laborator", "lab"],
-	["gallery", "chamber"], ["observation", "observation"], ["relay", "relay"],
-	["monitoring", "control"], ["control", "control"], ["chamber", "chamber"],
-	["generator", "generator"], ["electrical", "electrical"], ["security", "security"],
-	["lift", "lift"], ["office", "office"], ["reception", "reception"], ["storage", "storage"],
-	["corridor", "corridor"], ["passage", "corridor"], ["concourse", "corridor"],
-]
+## Non-solid wall decoration per room kind (all shallow / wall-mounted). Floor-standing
+## furniture comes from SolidProps.
 const WALL_PROPS := {
 	"corridor": ["conduit", "vent", "panel", "cabletray", "sign", "bulletin", "stripe", "pipebundle", "none", "none"],
-	"office": ["desk", "desk", "cabinet", "bulletin", "shelf", "drawing", "coat", "none"],
-	"storage": ["shelf", "shelf", "crate", "crate", "cabinet", "none"],
-	"electrical": ["elec", "elec", "transformer", "conduit", "panel", "sign", "pipebundle"],
-	"generator": ["genunit", "elec", "pipebundle", "barrel", "crate", "sign", "conduit"],
-	"reception": ["counter", "bench", "bulletin", "cabinet", "coat", "drawing", "sign", "vent", "none"],
-	"security": ["locker", "console", "panel", "sign", "stripe", "coat", "bulletin"],
+	"office": ["bulletin", "drawing", "coat", "panel", "none"],
+	"storage": ["panel", "sign", "conduit", "none"],
+	"electrical": ["conduit", "panel", "sign", "pipebundle"],
+	"generator": ["pipebundle", "sign", "conduit", "panel"],
+	"reception": ["bulletin", "coat", "drawing", "sign", "vent", "none"],
+	"security": ["panel", "sign", "stripe", "coat", "bulletin"],
 	"lift": ["liftpanel", "stripe", "panel", "vent", "sign"],
-	"lab": ["foam", "foam", "bench", "bench", "elec", "sign", "panel"],
-	"archive": ["reels", "reels", "shelf", "reels", "cabinet", "bulletin", "none"],
-	"server": ["rack", "rack", "rack", "rack", "panel", "conduit", "vent"],
-	"observation": ["glass", "glass", "console", "panel", "bench", "foam", "sign"],
-	"control": ["console", "console", "rack", "panel", "bulletin", "sign", "vent"],
-	"relay": ["transformer", "elec", "elec", "pipebundle", "pillar", "barrel", "conduit", "sign"],
-	"chamber": ["pillar", "pillar", "panel", "cabletray", "vent", "stripe", "sign"],
-	"yard": ["barrel", "crate", "jersey", "jersey", "fence", "fence", "fence", "none"],
-	"generic": ["conduit", "vent", "panel", "cabinet", "crate", "sign", "none"],
+	"lab": ["foam", "foam", "sign", "panel"],
+	"archive": ["bulletin", "panel", "conduit", "none"],
+	"server": ["panel", "conduit", "vent"],
+	"observation": ["glass", "glass", "panel", "foam", "sign"],
+	"control": ["panel", "bulletin", "sign", "vent"],
+	"relay": ["pipebundle", "conduit", "sign", "panel"],
+	"chamber": ["panel", "cabletray", "vent", "stripe", "sign"],
+	"yard": ["none"],
+	"generic": ["conduit", "vent", "panel", "sign", "none"],
 }
-const SHALLOW := ["conduit", "vent", "panel", "cabletray", "sign", "bulletin", "stripe", "pipebundle", "foam", "liftpanel", "fence", "coat", "drawing", "glass"]
+const SHALLOW := ["conduit", "vent", "panel", "cabletray", "sign", "bulletin", "stripe", "pipebundle", "foam", "liftpanel", "coat", "drawing", "glass"]
 const SIGN_TEXT := {
 	"electrical": ["HIGH VOLTAGE", "DANGER 480V", "LOCK OUT"], "generator": ["DANGER 480V", "NO NAKED FLAME", "EAR PROTECTION"],
 	"lab": ["QUIET", "TEST IN PROGRESS", "NO ENTRY"], "server": ["NO FOOD OR DRINK", "RESTRICTED"],
@@ -80,6 +78,7 @@ var _t := 0.0
 var _reserved: Dictionary = {}
 var _beacons: Array[MeshInstance3D] = []
 var _sky: MeshInstance3D
+var _solid_cells: Dictionary = {}
 
 
 func _ready() -> void:
@@ -90,6 +89,8 @@ func build(facility: Facility) -> void:
 	_f = facility
 	_q = int(Settings.get_value("quality"))
 	_compute_blocked()
+	for p: Dictionary in _f.solid_props:
+		_solid_cells[p.cell] = true
 	var rooms: Dictionary = {}   # char -> Array[Vector2i]
 	for cz in _f.rows:
 		for cx in _f.cols:
@@ -100,6 +101,7 @@ func build(facility: Facility) -> void:
 				(rooms[ch] as Array).append(Vector2i(cx, cz))
 	for ch: String in rooms:
 		_dress_room(ch, rooms[ch])
+	_solid_props()
 	_fixtures()
 	_specials()
 	_flush()
@@ -141,13 +143,7 @@ func _rr(salt: int) -> float:
 
 
 func _kind_of(room: Dictionary) -> String:
-	if float(room.height) <= 0.0:
-		return "yard"
-	var n := String(room.name).to_lower()
-	for pair: Array in KINDS:
-		if n.contains(String(pair[0])):
-			return String(pair[1])
-	return "generic"
+	return SolidProps.kind_of(room)
 
 
 func _zone_col(zone: String) -> Color:
@@ -311,15 +307,13 @@ func _dress_room(ch: String, cells: Array) -> void:
 	var list: Array = WALL_PROPS.get(_kind, WALL_PROPS["generic"])
 	var empty_p := 0.4 if _kind == "corridor" else 0.22
 	_stencil_counter[ch] = 0
-	if _kind == "yard":
-		_reserve_yard(lo, hi)
 	for c: Vector2i in cells:
 		_cx = c.x
 		_cz = c.y
 		var cc := _f.cell_center(c.x, c.y)
 		if _h > 0.0:
 			_ceiling(cc, along_x, lo, hi)
-		if _blocked.has(c) or _reserved.has(c):
+		if _blocked.has(c):
 			continue
 		var walls: Array[Vector3] = []
 		for d: Vector2i in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
@@ -334,6 +328,8 @@ func _dress_room(ch: String, cells: Array) -> void:
 			for w: Vector3 in walls:
 				_setw(cc, w)
 				_catwalk()
+		if _solid_cells.has(c):
+			continue
 		_setw(cc, side)
 		# Room-name stencil: first eligible wall cell, then every 7th.
 		var n: int = int(_stencil_counter[ch])
@@ -345,7 +341,7 @@ func _dress_room(ch: String, cells: Array) -> void:
 		if _rr(5) < empty_p:
 			continue
 		var pick: String = String(list[int(_rr(7) * list.size()) % list.size()])
-		if narrow and not SHALLOW.has(pick):
+		if (narrow or _kind == "yard") and not SHALLOW.has(pick):
 			pick = "conduit" if _rr(9) < 0.5 else "panel"
 		_wall_prop(pick)
 
@@ -404,7 +400,32 @@ func _ceiling(cc: Vector3, along_x: bool, lo: Vector2i, hi: Vector2i) -> void:
 			_add("led", Transform3D(Basis.from_scale(Vector3(0.03, 0.03, 0.03)), cc + o + Vector3(0.28, _h - 1.0, 0)), C_AMBER * 1.6)
 
 
+# --- solid props (colliders built by Facility from the same SolidProps list) ---------------
+func _solid_props() -> void:
+	for p: Dictionary in _f.solid_props:
+		var c: Vector2i = p.cell
+		var w: Vector2i = p.wall
+		var room: Dictionary = FacilityMap.ROOMS[_f.cell_char(c.x, c.y)]
+		_cx = c.x
+		_cz = c.y
+		_kind = _kind_of(room)
+		_zone = String(room.zone)
+		_h = float(room.height)
+		_setw(_f.cell_center(c.x, c.y), Vector3(w.x, 0, w.y))
+		match String(p.kind):
+			"gate":
+				pass                    # drawn whole by _yard_set()
+			"barrier":
+				_barrier()
+			"mast":
+				_mast(p)
+			_:
+				_wall_prop(String(p.kind))
+
+
 # --- wall props ----------------------------------------------------------------------------
+## Wall frame: lx along the wall, lz out from the wall surface. Solid kinds stay inside
+## their SolidProps footprint (|lx| <= size.x / 2, 0 <= lz <= size.z).
 func _wall_prop(pick: String) -> void:
 	var r := _rr(51)
 	var zc := _zone_col(_zone)
@@ -457,20 +478,17 @@ func _wall_prop(pick: String) -> void:
 			_wbox("boxm", 0.0, 1.0, 0.1, 0.5, 0.05, 0.12, C_DARK)
 			_wbox("boxm", 0.0, 2.0, 0.1, 0.5, 0.05, 0.12, C_DARK)
 		"desk":
-			_wbox("box", 0.0, 0.75, 0.4, 1.5, 0.05, 0.72, _vary(C_WOOD, r))
-			_wbox("box", -0.7, 0.37, 0.4, 0.05, 0.75, 0.68, C_METAL)
-			_wbox("box", 0.7, 0.37, 0.4, 0.05, 0.75, 0.68, C_METAL)
+			_wbox("box", 0.0, 0.75, 0.3, 1.5, 0.05, 0.58, _vary(C_WOOD, r))
+			_wbox("box", -0.7, 0.37, 0.3, 0.05, 0.75, 0.54, C_METAL)
+			_wbox("box", 0.7, 0.37, 0.3, 0.05, 0.75, 0.54, C_METAL)
 			_wbox("box", 0.0, 0.45, 0.06, 1.4, 0.5, 0.03, C_METAL)
 			_wbox("box", 0.15, 1.05, 0.22, 0.44, 0.3, 0.05, C_DARK)
 			_wbox("scr", 0.15, 1.05, 0.25, 0.38, 0.24, 0.005, Color(0.15, 0.45, 0.5) * (0.5 + r * 0.5))
 			_wbox("box", 0.15, 0.85, 0.22, 0.06, 0.2, 0.06, C_DARK)
-			_wbox("box", -0.35, 0.79, 0.45, 0.3, 0.03, 0.22, _vary(C_PAPER, r))
+			_wbox("box", -0.35, 0.79, 0.4, 0.3, 0.03, 0.22, _vary(C_PAPER, r))
 			if r > 0.5:
 				_wcylv(-0.62, 0.84, 0.3, 0.1, 0.075, Color(0.55, 0.5, 0.45))
 				_wbox("box", -0.62, 0.895, 0.3, 0.06, 0.005, 0.06, Color(0.03, 0.02, 0.015))
-			if r > 0.4:
-				_wbox("box", -0.1 + r * 0.3, 0.5, 0.95, 0.45, 0.05, 0.45, C_DARK)
-				_wbox("box", -0.1 + r * 0.3, 0.8, 1.15, 0.45, 0.5, 0.05, C_DARK)
 		"cabinet":
 			for i in 2:
 				_wbox("boxm", -0.35 + 0.65 * i, 0.7, 0.28, 0.6, 1.4, 0.55, _vary(C_GREY * 0.8, _rr(90 + i)))
@@ -478,36 +496,36 @@ func _wall_prop(pick: String) -> void:
 					_wbox("box", -0.35 + 0.65 * i, 0.3 + 0.45 * k, 0.56, 0.5, 0.015, 0.01, C_DARK)
 					_wbox("box", -0.35 + 0.65 * i, 0.38 + 0.45 * k, 0.57, 0.14, 0.02, 0.02, C_METAL * 1.6)
 		"shelf":
-			for sx in [-0.9, 0.9]:
+			for sx in [-0.87, 0.87]:
 				for sz in [0.05, 0.47]:
 					_wbox("boxm", sx, 1.0, sz, 0.04, 2.0, 0.04, C_METAL)
 			for k in 4:
 				var sy := 0.1 + 0.6 * k
-				_wbox("boxm", 0.0, sy, 0.26, 1.84, 0.03, 0.46, C_METAL * 0.9)
+				_wbox("boxm", 0.0, sy, 0.26, 1.76, 0.03, 0.46, C_METAL * 0.9)
 				if k < 3:
 					var cnt := 2 + int(_rr(100 + k) * 3.0)
 					for i in cnt:
-						var w := 0.3 + 0.25 * _rr(110 + k * 5 + i)
+						var w := 0.25 + 0.2 * _rr(110 + k * 5 + i)
 						var hh := 0.2 + 0.25 * _rr(120 + k * 5 + i)
 						var ccol := C_CARD if _kind != "archive" else (Color(0.12, 0.13, 0.14) if i % 2 == 0 else Color(0.28, 0.25, 0.2))
-						_wbox("box", -0.7 + 0.5 * i, sy + 0.015 + hh * 0.5, 0.26, w, hh, 0.36, _vary(ccol, _rr(130 + k * 5 + i)))
+						_wbox("box", -0.63 + 0.42 * i, sy + 0.015 + hh * 0.5, 0.26, w, hh, 0.36, _vary(ccol, _rr(130 + k * 5 + i)))
 		"crate":
-			_wbox("box", 0.0, 0.3, 0.42, 0.74, 0.6, 0.74, _vary(C_CARD, r))
-			_wbox("box", 0.78, 0.25, 0.36, 0.62, 0.5, 0.62, _vary(C_WOOD * 1.4, 1.0 - r))
-			_wbox("box", 0.1, 0.8, 0.42, 0.52, 0.4, 0.52, _vary(C_CARD * 0.9, r * 0.5))
-			_wbox("box", 0.0, 0.15, 0.8, 0.76, 0.06, 0.02, C_DARK)
-			_wbox("box", 0.0, 0.45, 0.8, 0.76, 0.06, 0.02, C_DARK)
+			_wbox("box", -0.3, 0.29, 0.3, 0.58, 0.58, 0.58, _vary(C_CARD, r))
+			_wbox("box", 0.42, 0.25, 0.3, 0.5, 0.5, 0.5, _vary(C_WOOD * 1.4, 1.0 - r))
+			_wbox("box", -0.25, 0.79, 0.29, 0.44, 0.42, 0.44, _vary(C_CARD * 0.9, r * 0.5))
+			_wbox("box", -0.3, 0.15, 0.595, 0.6, 0.06, 0.01, C_DARK)
+			_wbox("box", -0.3, 0.45, 0.595, 0.6, 0.06, 0.01, C_DARK)
 		"rack":
 			for i in 2:
 				var lx := -0.45 + 0.9 * i
-				_wbox("boxm", lx, 1.05, 0.47, 0.76, 2.1, 0.92, _vary(C_DARK * 1.6, _rr(140 + i)))
-				_wbox("box", lx, 1.05, 0.935, 0.7, 2.0, 0.01, C_DARK * 0.6)
+				_wbox("boxm", lx, 1.05, 0.3, 0.76, 2.1, 0.58, _vary(C_DARK * 1.6, _rr(140 + i)))
+				_wbox("box", lx, 1.05, 0.592, 0.7, 2.0, 0.01, C_DARK * 0.6)
 				for k in 12:
 					var lc: Color = LED_COLS[int(_rr(150 + i * 20 + k) * 6.0) % 6]
-					_led(lx - 0.22, 0.3 + 0.14 * k, 0.94, lc, 0.035)
+					_led(lx - 0.22, 0.3 + 0.14 * k, 0.597, lc, 0.035)
 					if _rr(180 + i * 20 + k) < 0.5:
-						_led(lx - 0.15, 0.3 + 0.14 * k, 0.94, LED_COLS[int(_rr(210 + k) * 6.0) % 6], 0.03)
-					_wbox("box", lx + 0.1, 0.3 + 0.14 * k, 0.94, 0.3, 0.05, 0.005, C_DARK * 0.4)
+						_led(lx - 0.15, 0.3 + 0.14 * k, 0.597, LED_COLS[int(_rr(210 + k) * 6.0) % 6], 0.03)
+					_wbox("box", lx + 0.1, 0.3 + 0.14 * k, 0.597, 0.3, 0.05, 0.005, C_DARK * 0.4)
 		"foam":
 			for ix in 3:
 				for iy in 3:
@@ -516,23 +534,23 @@ func _wall_prop(pick: String) -> void:
 					for k in 3:
 						_wbox("box", -0.62 + 0.62 * ix, 0.55 + 0.62 * iy + 0.19 * k, 0.1, 0.58, 0.07, 0.06, C_FOAM * (0.7 + 0.5 * alt))
 		"console":
-			_wbox("boxm", 0.0, 0.4, 0.35, 1.7, 0.8, 0.7, _vary(C_METAL, r))
-			_wbox("box", 0.0, 0.82, 0.35, 1.76, 0.05, 0.76, C_DARK)
+			_wbox("boxm", 0.0, 0.4, 0.3, 1.7, 0.8, 0.58, _vary(C_METAL, r))
+			_wbox("box", 0.0, 0.82, 0.3, 1.76, 0.05, 0.6, C_DARK)
 			_wbox("boxm", 0.0, 1.1, 0.14, 1.7, 0.55, 0.22, C_METAL * 0.8)
 			for i in 3:
 				_wbox("scr", -0.55 + 0.55 * i, 1.12, 0.255, 0.46, 0.34, 0.005, Color(0.1, 0.5, 0.42) * (0.4 + 0.6 * _rr(160 + i)))
 			for i in 8:
-				_led(-0.7 + 0.2 * i, 0.86, 0.5 + 0.1 * (i % 2), LED_COLS[int(_rr(170 + i) * 6.0) % 6], 0.035)
+				_led(-0.7 + 0.2 * i, 0.86, 0.42 + 0.1 * (i % 2), LED_COLS[int(_rr(170 + i) * 6.0) % 6], 0.035)
 		"bench":
-			_wbox("box", 0.0, 0.9, 0.38, 1.8, 0.05, 0.72, C_DARK * 1.5)
-			_wbox("boxm", 0.0, 0.44, 0.34, 1.7, 0.85, 0.6, _vary(C_GREY * 0.7, r))
-			_wbox("boxm", -0.4, 1.05, 0.38, 0.5, 0.25, 0.4, C_METAL)
-			_led(-0.2, 1.06, 0.6, LED_COLS[int(r * 5.0)], 0.04)
-			_wbox("box", 0.4, 1.0, 0.4, 0.3, 0.14, 0.3, C_AMBER * 0.5)
+			_wbox("box", 0.0, 0.9, 0.3, 1.8, 0.05, 0.6, C_DARK * 1.5)
+			_wbox("boxm", 0.0, 0.44, 0.29, 1.7, 0.85, 0.55, _vary(C_GREY * 0.7, r))
+			_wbox("boxm", -0.4, 1.05, 0.3, 0.5, 0.25, 0.4, C_METAL)
+			_led(-0.2, 1.06, 0.505, LED_COLS[int(r * 5.0)], 0.04)
+			_wbox("box", 0.4, 1.0, 0.3, 0.3, 0.14, 0.3, C_AMBER * 0.5)
 		"counter":
-			_wbox("boxm", 0.0, 0.52, 0.5, 1.8, 1.04, 0.6, _vary(C_GREEN * 0.9, r))
-			_wbox("box", 0.0, 1.06, 0.5, 1.95, 0.05, 0.75, C_DARK * 1.6)
-			_wbox("box", 0.4, 1.15, 0.45, 0.3, 0.1, 0.2, C_PAPER * 0.7)
+			_wbox("boxm", 0.0, 0.52, 0.29, 1.76, 1.04, 0.56, _vary(C_GREEN * 0.9, r))
+			_wbox("box", 0.0, 1.06, 0.3, 1.8, 0.05, 0.6, C_DARK * 1.6)
+			_wbox("box", 0.4, 1.15, 0.3, 0.3, 0.1, 0.2, C_PAPER * 0.7)
 			_wbox("led", -0.5, 1.12, 0.3, 0.05, 0.05, 0.05, C_AMBER * 0.9)
 		"locker":
 			for i in 3:
@@ -541,8 +559,8 @@ func _wall_prop(pick: String) -> void:
 				_wbox("box", -0.34 + 0.42 * i, 1.0, 0.49, 0.03, 0.15, 0.02, C_METAL * 1.8)
 		"barrel":
 			for i in 2:
-				_wcylv(-0.3 + 0.7 * i, 0.45, 0.4 + 0.1 * i, 0.9, 0.56, _vary(C_RED if i == 0 else C_BLUE, _rr(200 + i)))
-				_wcylv(-0.3 + 0.7 * i, 0.6, 0.4 + 0.1 * i, 0.04, 0.6, C_DARK)
+				_wcylv(-0.35 + 0.7 * i, 0.45, 0.3, 0.9, 0.56, _vary(C_RED if i == 0 else C_BLUE, _rr(200 + i)))
+				_wcylv(-0.35 + 0.7 * i, 0.6, 0.3, 0.04, 0.6, C_DARK)
 		"elec":
 			_wbox("boxm", 0.0, 1.0, 0.25, 0.95, 2.0, 0.5, _vary(C_GREY * 0.6, r))
 			_wbox("box", 0.0, 1.35, 0.505, 0.8, 0.5, 0.01, C_DARK)
@@ -553,20 +571,20 @@ func _wall_prop(pick: String) -> void:
 				_led(-0.3 + 0.2 * i, 1.55, 0.515, LED_COLS[int(_rr(220 + i) * 6.0) % 6], 0.035)
 			_wcylv(0.5, 2.0, 0.08, 1.0, 0.06, C_DARK)
 		"transformer":
-			_wbox("boxm", 0.0, 0.75, 0.38, 0.95, 1.5, 0.72, _vary(C_GREY * 0.55, r))
+			_wbox("boxm", 0.0, 0.75, 0.3, 0.95, 1.5, 0.56, _vary(C_GREY * 0.55, r))
 			for i in 3:
-				_wcylv(-0.3 + 0.3 * i, 1.7, 0.38, 0.35, 0.1, C_METAL * 1.4)
+				_wcylv(-0.3 + 0.3 * i, 1.7, 0.3, 0.35, 0.1, C_METAL * 1.4)
 			for i in 6:
-				_wbox("boxm", 0.5, 0.35 + 0.18 * i, 0.38, 0.08, 0.1, 0.6, C_METAL)
-			_led(-0.3, 1.2, 0.76, C_AMBER * 1.4, 0.05)
+				_wbox("boxm", 0.5, 0.35 + 0.18 * i, 0.3, 0.08, 0.1, 0.5, C_METAL)
+			_led(-0.3, 1.2, 0.585, C_AMBER * 1.4, 0.05)
 		"genunit":
-			_wbox("boxm", 0.0, 0.7, 0.5, 1.9, 1.4, 0.95, _vary(C_GREEN * 0.55, r))
-			_wbox("box", 0.0, 1.4, 0.5, 1.9, 0.06, 0.95, C_DARK)
-			_wcylv(0.6, 2.0, 0.5, 1.2, 0.18, C_DARK * 1.4)
-			_wbox("box", -0.4, 0.8, 0.98, 0.7, 0.4, 0.01, C_AMBER * 0.7)
-			_wlabel("GEN-1", -0.4, 0.8, 1.0, 36, Color(0.05, 0.04, 0.03))
-			_led(0.4, 0.8, 0.98, Color(1.0, 0.15, 0.08), 0.06)
-			_wbox("box", 0.0, 0.1, 0.5, 2.0, 0.2, 1.05, C_DARK)
+			_wbox("boxm", 0.0, 0.7, 0.3, 1.76, 1.4, 0.58, _vary(C_GREEN * 0.55, r))
+			_wbox("box", 0.0, 1.4, 0.3, 1.76, 0.06, 0.58, C_DARK)
+			_wcylv(0.6, 2.0, 0.3, 1.2, 0.18, C_DARK * 1.4)
+			_wbox("box", -0.4, 0.8, 0.592, 0.7, 0.4, 0.01, C_AMBER * 0.7)
+			_wlabel("GEN-1", -0.4, 0.8, 0.598, 36, Color(0.05, 0.04, 0.03))
+			_led(0.4, 0.8, 0.592, Color(1.0, 0.15, 0.08), 0.06)
+			_wbox("box", 0.0, 0.1, 0.3, 1.8, 0.2, 0.6, C_DARK)
 		"pillar":
 			_wbox("boxm", 0.0, _h * 0.5, 0.22, 0.48, _h, 0.44, _vary(C_METAL, r))
 			for i in 5:
@@ -580,9 +598,9 @@ func _wall_prop(pick: String) -> void:
 			_wbox("boxm", -0.8, 0.95, 0.05, 0.04, 0.04, 0.1, C_METAL)
 			_wbox("boxm", 0.8, 0.95, 0.05, 0.04, 0.04, 0.1, C_METAL)
 		"jersey":
-			_wbox("box", 0.0, 0.15, 0.4, 1.9, 0.3, 0.7, _vary(C_GREY * 0.7, r))
-			_wbox("box", 0.0, 0.55, 0.4, 1.9, 0.5, 0.4, _vary(C_GREY * 0.7, r))
-			_wbox("box", 0.0, 0.7, 0.2, 1.9, 0.12, 0.02, C_RED)
+			_wbox("box", 0.0, 0.15, 0.3, 1.8, 0.3, 0.58, _vary(C_GREY * 0.7, r))
+			_wbox("box", 0.0, 0.55, 0.3, 1.8, 0.5, 0.36, _vary(C_GREY * 0.7, r))
+			_wbox("box", 0.0, 0.7, 0.485, 1.8, 0.12, 0.02, C_RED)
 		"fence":
 			_fence(r)
 		"coat":
@@ -600,11 +618,11 @@ func _wall_prop(pick: String) -> void:
 			_wbox("box", -0.09, 1.36, 0.017, 0.02, 0.14, 0.003, Color(0.05, 0.05, 0.08))
 			_wbox("box", 0.0, 1.69, 0.02, 0.03, 0.03, 0.01, C_RED)
 		"reels":
-			for sx in [-0.9, 0.9]:
+			for sx in [-0.87, 0.87]:
 				_wbox("boxm", sx, 1.0, 0.3, 0.04, 2.0, 0.5, C_METAL)
 			for k in 4:
 				var sy := 0.12 + 0.55 * k
-				_wbox("boxm", 0.0, sy, 0.28, 1.84, 0.03, 0.46, C_METAL * 0.9)
+				_wbox("boxm", 0.0, sy, 0.28, 1.76, 0.03, 0.46, C_METAL * 0.9)
 				if k < 3:
 					for i in 5:
 						if _rr(240 + k * 7 + i) < 0.15:
@@ -626,14 +644,13 @@ func _wall_prop(pick: String) -> void:
 func _fence(r: float) -> void:
 	var gate := r > 0.7
 	for i in 9:
-		_wbox("boxm", -0.9 + 0.225 * i, 1.1, 0.35, 0.025, 2.2, 0.025, C_DARK * 1.5)
-	_wbox("boxm", 0.0, 2.2, 0.35, 2.0, 0.05, 0.05, C_DARK * 1.5)
-	_wbox("boxm", 0.0, 1.1, 0.35, 2.0, 0.03, 0.03, C_DARK * 1.5)
-	_wbox("boxm", 0.0, 0.15, 0.35, 2.0, 0.03, 0.03, C_DARK * 1.5)
+		_wbox("boxm", -0.88 + 0.22 * i, 1.1, 0.35, 0.025, 2.2, 0.025, C_DARK * 1.5)
+	_wbox("boxm", 0.0, 2.2, 0.35, 1.78, 0.05, 0.05, C_DARK * 1.5)
+	_wbox("boxm", 0.0, 1.1, 0.35, 1.78, 0.03, 0.03, C_DARK * 1.5)
+	_wbox("boxm", 0.0, 0.15, 0.35, 1.78, 0.03, 0.03, C_DARK * 1.5)
 	if gate:
 		_wbox("boxm", 0.0, 1.1, 0.34, 0.06, 2.2, 0.06, C_METAL)
 		_wcylh(0.0, 1.0, 0.4, 0.5, 0.04, C_METAL * 1.3)
-
 
 
 # --- catwalks, mast, yard set pieces ------------------------------------------------------------
@@ -649,14 +666,6 @@ func _catwalk() -> void:
 	_wbox("boxm", 0.0, gy - 0.45, 0.04, 0.06, 0.9, 0.06, C_DARK)
 	if _rr(61) < 0.25:
 		_wbox("boxm", 0.0, gy - 0.65, 0.55, 0.05, 0.05, 1.0, C_DARK)
-
-
-func _reserve_yard(lo: Vector2i, hi: Vector2i) -> void:
-	var gx := (lo.x + hi.x) / 2
-	for dx in [-1, 0, 1]:
-		_reserved[Vector2i(gx + dx, lo.y)] = true
-	_reserved[Vector2i(hi.x, lo.y)] = true
-	_reserved[Vector2i(hi.x - 1, hi.y)] = true
 
 
 func _specials() -> void:
@@ -683,105 +692,81 @@ func _specials() -> void:
 			_yard_set(lo, hi)
 		elif kind == "chamber" and _h >= 8.0:
 			_chamber_lights(cells)
-	_mast()
 
 
 func _yard_set(lo: Vector2i, hi: Vector2i) -> void:
-	# Gate across the north wall, in the middle of the yard.
+	# Gate across the north wall, in the middle of the yard: drawn over the three solid
+	# "gate" props (SolidProps), inside their 0.55 m footprint.
 	var gx := (lo.x + hi.x) / 2
+	if not _solid_cells.has(Vector2i(gx, lo.y)):
+		return
 	_setw(_f.cell_center(gx, lo.y), Vector3(0, 0, -1))
 	var gc := C_DARK * 1.6
-	for sx in [-2.7, 2.7]:
-		_wbox("boxm", sx, 1.6, 0.4, 0.45, 3.2, 0.45, C_GREY * 0.5)
-		_wbox("boxm", sx, 3.25, 0.4, 0.6, 0.1, 0.6, C_METAL)
-	_wbox("boxm", 0.0, 3.1, 0.4, 5.4, 0.12, 0.12, C_METAL * 0.8)
-	_wbox("boxm", 0.0, 2.35, 0.4, 5.0, 0.05, 0.05, gc)
-	_wbox("boxm", 0.0, 1.1, 0.4, 5.0, 0.05, 0.05, gc)
-	_wbox("boxm", 0.0, 0.15, 0.4, 5.0, 0.05, 0.05, gc)
+	for sx in [-2.65, 2.65]:
+		_wbox("boxm", sx, 1.6, 0.28, 0.45, 3.2, 0.45, C_GREY * 0.5)
+		_wbox("boxm", sx, 3.25, 0.28, 0.5, 0.1, 0.5, C_METAL)
+	_wbox("boxm", 0.0, 3.1, 0.28, 5.4, 0.12, 0.12, C_METAL * 0.8)
+	_wbox("boxm", 0.0, 2.35, 0.28, 5.0, 0.05, 0.05, gc)
+	_wbox("boxm", 0.0, 1.1, 0.28, 5.0, 0.05, 0.05, gc)
+	_wbox("boxm", 0.0, 0.15, 0.28, 5.0, 0.05, 0.05, gc)
 	for i in 21:
-		_wbox("boxm", -2.5 + 0.25 * i, 1.25, 0.4, 0.03, 2.2, 0.03, gc)
-	_wbox("boxm", 0.0, 1.25, 0.38, 0.05, 2.6, 0.05, C_METAL)
-	_wcylh(0.0, 1.1, 0.46, 0.6, 0.05, C_METAL * 1.3)
-	_wbox("box", 0.0, 3.1, 0.47, 3.2, 0.5, 0.02, C_DARK)
-	_wlabel("NORTHLINE-9", 0.0, 3.2, 0.49, 64, Color(0.7, 0.72, 0.68))
-	_wlabel("RELAY STATION - AUTHORISED VEHICLES ONLY", 0.0, 2.95, 0.49, 26, Color(0.8, 0.2, 0.14))
-	_wbox("led", -2.7, 3.45, 0.4, 0.12, 0.06, 0.12, Color(1.0, 0.1, 0.06))
-	_wbox("led", 2.7, 3.45, 0.4, 0.12, 0.06, 0.12, Color(1.0, 0.1, 0.06))
-	# Guard booth in the north-east corner.
-	var bc := _f.cell_center(hi.x, lo.y) + Vector3(0.2, 0, -0.2)
-	_box("boxm", bc + Vector3(0, 0.5, 0), Basis.IDENTITY, Vector3(1.6, 1.0, 1.6), C_GREY * 0.55)
-	_box("boxm", bc + Vector3(0, 2.45, 0), Basis.IDENTITY, Vector3(1.95, 0.1, 1.95), C_METAL * 0.8)
-	_box("box", bc + Vector3(0, 1.75, 0), Basis.IDENTITY, Vector3(1.5, 1.3, 1.5), C_DARK)
-	for sx in [-0.76, 0.76]:
-		for sz in [-0.76, 0.76]:
-			_box("boxm", bc + Vector3(sx, 1.75, sz), Basis.IDENTITY, Vector3(0.08, 1.4, 0.08), C_METAL)
-	_box("scr", bc + Vector3(0, 1.75, 0.79), Basis.IDENTITY, Vector3(1.3, 0.55, 0.01), C_AMBER * 0.45)
-	_box("scr", bc + Vector3(-0.79, 1.75, 0), Basis.IDENTITY, Vector3(0.01, 0.55, 1.3), C_AMBER * 0.3)
-	_box("box", bc + Vector3(0, 1.75, 0.8), Basis.IDENTITY, Vector3(0.05, 0.55, 0.02), C_DARK)
-	_add("cyl", Transform3D(Basis.from_scale(Vector3(0.04, 1.4, 0.04)), bc + Vector3(0.6, 3.2, -0.6)), C_DARK)
-	# Boom barrier on the south wall.
-	var cc := _f.cell_center(hi.x - 1, hi.y)
-	_setw(cc, Vector3(0, 0, 1))
-	_wbox("boxm", 0.6, 0.55, 0.35, 0.28, 1.1, 0.28, C_GREY * 0.6)
+		_wbox("boxm", -2.5 + 0.25 * i, 1.25, 0.28, 0.03, 2.2, 0.03, gc)
+	_wbox("boxm", 0.0, 1.25, 0.26, 0.05, 2.6, 0.05, C_METAL)
+	_wcylh(0.0, 1.1, 0.34, 0.6, 0.05, C_METAL * 1.3)
+	_wbox("box", 0.0, 3.1, 0.35, 3.2, 0.5, 0.02, C_DARK)
+	_wlabel("NORTHLINE-9", 0.0, 3.2, 0.37, 64, Color(0.7, 0.72, 0.68))
+	_wlabel("RELAY STATION - AUTHORISED VEHICLES ONLY", 0.0, 2.95, 0.37, 26, Color(0.8, 0.2, 0.14))
+	_wbox("led", -2.65, 3.45, 0.28, 0.12, 0.06, 0.12, Color(1.0, 0.1, 0.06))
+	_wbox("led", 2.65, 3.45, 0.28, 0.12, 0.06, 0.12, Color(1.0, 0.1, 0.06))
+
+
+## Boom barrier along a wall (solid prop "barrier"; wall frame already set).
+func _barrier() -> void:
+	_wbox("boxm", -0.75, 0.55, 0.25, 0.28, 1.1, 0.28, C_GREY * 0.6)
 	var ang := deg_to_rad(52.0)
 	var dir := _wt * cos(ang) + Vector3.UP * sin(ang)
-	var pivot := _wpos(0.6, 1.0, 0.35)
+	var pivot := _wpos(-0.75, 1.0, 0.25)
 	var ab := _wb * Basis(Vector3.BACK, ang)
-	for i in 6:
+	for i in 5:
 		_add("box", Transform3D(ab.scaled_local(Vector3(0.46, 0.09, 0.09)), pivot + dir * (0.23 + 0.46 * i)), C_RED if i % 2 == 0 else C_PAPER * 0.8)
 
 
-func _mast() -> void:
+## Transmitter mast against the wall (solid prop "mast"; footprint centre p.pos).
+func _mast(p: Dictionary) -> void:
 	var tcell := Vector2i(-1, -1)
 	for o: Dictionary in FacilityMap.OBJECTS:
 		if String(o.t) == "transmitter":
 			tcell = Vector2i(int((o.cell as Array)[0]), int((o.cell as Array)[1]))
-	if tcell.x < 0:
-		return
-	var ch := _f.cell_char(tcell.x, tcell.y)
-	if not FacilityMap.ROOMS.has(ch):
-		return
-	var h := float(FacilityMap.ROOMS[ch].height)
-	var hi_row := -1
-	for cz in _f.rows:
-		for cx in _f.cols:
-			if _f.cell_char(cx, cz) == ch:
-				hi_row = maxi(hi_row, cz)
-	var best := -1
-	for dx in [0, -1, 1, -2, 2, -3, 3]:
-		var cx: int = tcell.x + dx
-		if _f.cell_char(cx, hi_row) == ch and not _blocked.has(Vector2i(cx, hi_row)) and not _f.is_open_cell(_f.cell_char(cx, hi_row + 1)):
-			best = cx
-			break
-	if best < 0:
-		return
-	var cc := _f.cell_center(best, hi_row)
-	var m := cc + Vector3(0, 0, 0.42)
-	var top := h - 0.35
+	var m: Vector3 = p.pos
+	var top := float((p.size as Vector3).y)
+	var h := top + 0.35
 	var mc := C_METAL * 0.9
-	for sx in [-0.45, 0.45]:
-		for sz in [-0.4, 0.4]:
-			_add("cyl", Transform3D(Basis.from_scale(Vector3(0.09, top, 0.09)), m + Vector3(sx, top * 0.5, sz)), mc)
+	var along := _wt * 0.45
+	var depth := _wn * 0.22
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			_add("cyl", Transform3D(Basis.from_scale(Vector3(0.09, top, 0.09)), m + along * sx + depth * sz + Vector3(0, top * 0.5, 0)), mc)
 	var lv := 0
 	var y := 0.6
 	while y < top - 0.3:
-		_box("boxm", m + Vector3(0, y, -0.4), Basis.IDENTITY, Vector3(0.95, 0.04, 0.04), mc)
-		_box("boxm", m + Vector3(0, y, 0.4), Basis.IDENTITY, Vector3(0.95, 0.04, 0.04), mc)
-		for sx in [-0.45, 0.45]:
-			_box("boxm", m + Vector3(sx, y, 0), Basis.IDENTITY, Vector3(0.04, 0.04, 0.85), mc)
+		for sz in [-1.0, 1.0]:
+			_box("boxm", m + Vector3(0, y, 0) + depth * sz, _wb, Vector3(0.95, 0.04, 0.04), mc)
+		for sx in [-1.0, 1.0]:
+			_box("boxm", m + Vector3(0, y, 0) + along * sx, _wb, Vector3(0.04, 0.04, 0.48), mc)
 		var da := atan2(0.9, 0.9) * (1.0 if lv % 2 == 0 else -1.0)
-		_box("boxm", m + Vector3(0, y + 0.45, -0.4), Basis(Vector3.BACK, da), Vector3(1.27, 0.035, 0.035), mc * 0.9)
+		_box("boxm", m + Vector3(0, y + 0.45, 0) + depth, _wb * Basis(Vector3.BACK, da), Vector3(1.27, 0.035, 0.035), mc * 0.9)
 		if lv % 3 == 2:
-			_box("led", m + Vector3(0.45, y, -0.43), Basis.IDENTITY, Vector3(0.07, 0.07, 0.04), Color(1.0, 0.1, 0.05))
+			_box("led", m + Vector3(0, y, 0) + along + depth * 1.15, _wb, Vector3(0.07, 0.07, 0.04), Color(1.0, 0.1, 0.05))
 		y += 0.9
 		lv += 1
-	_box("boxm", m + Vector3(0, top, 0), Basis.IDENTITY, Vector3(1.2, 0.08, 1.0), C_METAL)
+	_box("boxm", m + Vector3(0, top, 0), _wb, Vector3(1.0, 0.08, 0.6), C_METAL)
 	# Ceiling cable run from the mast to the transmitter.
-	var tc := _f.cell_center(tcell.x, tcell.y)
-	var run := tc.z - m.z
-	for k in 3:
-		_add("cyl", Transform3D(Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN).scaled_local(Vector3(0.07, absf(run), 0.07)),
-			Vector3(m.x + (k - 1) * 0.16, h - 0.3, (m.z + tc.z) * 0.5)), Color(0.025, 0.025, 0.03) if k != 1 else C_RED * 0.6)
+	if tcell.x >= 0:
+		var tc := _f.cell_center(tcell.x, tcell.y)
+		var run := tc.z - m.z
+		for k in 3:
+			_add("cyl", Transform3D(Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN).scaled_local(Vector3(0.07, absf(run), 0.07)),
+				Vector3(m.x + (k - 1) * 0.16, h - 0.3, (m.z + tc.z) * 0.5)), Color(0.025, 0.025, 0.03) if k != 1 else C_RED * 0.6)
 	var bm := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 0.14

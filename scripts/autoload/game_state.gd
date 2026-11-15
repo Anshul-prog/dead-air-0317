@@ -22,6 +22,7 @@ func reset() -> void:
 		"objective": "",      # current objective id
 		"done": [],           # completed objective ids
 		"found": [],          # collectible ids (documents, tapes, terminals)
+		"tasks": [],          # task checklist of the current objective group (server-evaluated)
 		"checkpoint": "",
 		"ending": "",
 		"time": 0.0,
@@ -83,6 +84,13 @@ func set_objective(id: StringName) -> void:
 	objective_changed.emit(id)
 
 
+func set_tasks(t: Array) -> void:
+	if (data.get("tasks", []) as Array) == t:
+		return
+	data["tasks"] = t
+	_touch()
+
+
 func mark_found(id: StringName) -> bool:
 	if is_found(id):
 		return false
@@ -108,6 +116,8 @@ func apply_remote(d: Dictionary) -> void:
 	for k: String in ["items", "flags", "objective", "done", "found", "checkpoint", "ending", "time"]:
 		if not data.has(k):
 			data[k] = {} if k in ["items", "flags"] else ([] if k in ["done", "found"] else ("" if k != "time" else 0.0))
+	if not data.has("tasks"):
+		data["tasks"] = []
 	changed.emit()
 	if String(data.objective) != old_obj:
 		objective_changed.emit(StringName(data.objective))

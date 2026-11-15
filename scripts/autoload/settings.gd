@@ -11,7 +11,7 @@ var values: Dictionary = {
 	"master_volume": 0.9, "music_volume": 0.7, "sfx_volume": 0.9, "dialogue_volume": 1.0, "ambience_volume": 0.8,
 	"mouse_sensitivity": 0.25, "fov": 85.0,
 	"resolution": 2, "display_mode": 1,   # 0 windowed, 1 borderless fullscreen, 2 exclusive fullscreen
-	"vsync": true, "quality": 1, "subtitles": true, "camera_shake": true,
+	"vsync": true, "quality": 1, "subtitles": true, "camera_shake": true, "hud_scale": 1.0, "hud_opacity": 1.0,
 	"player_name": "", "role": 0, "backend_url": "", "client_id": "",
 }
 var headless := false
