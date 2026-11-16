@@ -25,6 +25,7 @@ var _env: Environment
 var _zone: StringName = &""
 var _listener_seen := 0.0
 var _ended := false
+var scare_fx: ScareFx
 
 
 func my_data() -> Dictionary:
@@ -50,6 +51,10 @@ func start(data: Dictionary, p_app: Node) -> void:
 	NoiseManager.clear()
 	listener_vis = ListenerVisual.new()
 	add_child(listener_vis)
+	scare_fx = ScareFx.new()
+	scare_fx.name = "ScareFx"
+	add_child(scare_fx)
+	scare_fx.setup(self, facility)
 	player = LocalPlayer.new()
 	player.game = self
 	add_child(player)
@@ -246,17 +251,9 @@ func _on_event(ev: StringName, d: Dictionary) -> void:
 				p.vel = Vector3.ZERO
 				p.landed = true
 		&"decoy":
-			var node := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = Vector3(0.18, 0.1, 0.12)
-			node.mesh = bm
-			var mat := StandardMaterial3D.new()
-			mat.albedo_color = Color(0.2, 0.9, 0.4)
-			mat.emission_enabled = true
-			mat.emission = Color(0.2, 0.9, 0.4)
-			node.material_override = mat
+			var node := ItemModels.build("decoy")
 			add_child(node)
-			node.global_position = (d.pos as Vector3) + Vector3.UP * 0.06
+			node.global_position = d.pos as Vector3
 			_decoys[int(d.id)] = node
 		&"decoy_end":
 			var dn: Node3D = _decoys.get(int(d.id))
@@ -318,6 +315,8 @@ func _on_event(ev: StringName, d: Dictionary) -> void:
 		&"session_end":
 			if not _ended:
 				app.call(&"leave")
+		&"scare":
+			scare_fx.play(d)
 
 
 func _name(slot: int) -> String:
@@ -326,15 +325,7 @@ func _name(slot: int) -> String:
 
 # --- thrown distractions (visual only; the server owns the real trajectory) ------------------
 func _spawn_projectile(id: int, pos: Vector3, vel: Vector3) -> void:
-	var node := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.09, 0.05, 0.07)
-	node.mesh = bm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.5, 0.5, 0.55)
-	mat.metallic = 0.9
-	mat.roughness = 0.35
-	node.material_override = mat
+	var node := ItemModels.build("bolt")
 	add_child(node)
 	node.global_position = pos
 	_projectiles[id] = {"node": node, "vel": vel, "landed": false}

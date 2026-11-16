@@ -84,7 +84,8 @@ const STEPS: Array[Dictionary] = [
 	{"id": "wing", "chapter": CH_RES, "objective": "Find a way into the research wing", "text": "Follow the corridor east into the research wing",
 		"when": ["room", "Research Concourse"],
 		"then": [["checkpoint", "research"], ["line", "wing_arrival"],
-			["listener_lair", "lair_research"], ["listener_route", "research"]]},
+			["listener_lair", "lair_research"], ["listener_route", "research"],
+			["listener_tune", {"hearing_mult": 1.1, "speed_investigate": 2.85, "speed_search": 2.0, "speed_hunt": 5.2, "alert_decay": 0.031, "escalation": 0.5}]]},
 	{"id": "labkey", "chapter": CH_RES, "objective": "Recover the master recording",
 		"tasks": [["Find the research laboratory key", ["stepdone", "labkey"]], ["Unlock the acoustic testing laboratory", ["stepdone", "lab"]], ["Find out what the laboratory was for", ["stepdone", "hush"]], ["Get into the audio archive", ["stepdone", "archive"]], ["Take reel 0317", ["stepdone", "master"]]],
 		"text": "Find the research laboratory key",
@@ -110,7 +111,8 @@ const STEPS: Array[Dictionary] = [
 	{"id": "to_signal", "chapter": CH_SIG, "objective": "Find the way to Signal Control", "text": "Go down to the Signal Control Centre through the east bulkhead",
 		"when": ["zone", "signal"],
 		"then": [["checkpoint", "signal"], ["line", "signal_arrival"],
-			["listener_lair", "lair_signal"], ["listener_route", "signal"]]},
+			["listener_lair", "lair_signal"], ["listener_route", "signal"],
+			["listener_tune", {"hearing_mult": 1.2, "speed_investigate": 3.0, "speed_search": 2.15, "speed_hunt": 5.4, "alert_decay": 0.028, "escalation": 0.55, "search_points": 4}]]},
 
 	# ------------------------------------------------------------------ zone 4
 	{"id": "txpower", "chapter": CH_SIG, "objective": "Restore transmitter power",
@@ -138,7 +140,7 @@ const STEPS: Array[Dictionary] = [
 		"when": ["zone", "chamber"],
 		"then": [["checkpoint", "chamber"], ["line", "chamber_arrival"],
 			["listener_lair", "lair_chamber"], ["listener_route", "chamber"],
-			["listener_tune", {"hearing_mult": 1.3, "speed_hunt": 5.6, "speed_patrol": 1.9, "speed_investigate": 3.0, "alert_decay": 0.025}]]},
+			["listener_tune", {"hearing_mult": 1.3, "speed_hunt": 5.6, "speed_patrol": 1.9, "speed_investigate": 3.1, "alert_decay": 0.025, "escalation": 0.6, "search_points": 4}]]},
 
 	# ------------------------------------------------------------------ zone 5
 	{"id": "arm", "chapter": CH_BRO, "objective": "Arm the transmitter and decide",

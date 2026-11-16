@@ -1,4 +1,6 @@
 """Story / level / puzzle cases: complete playthroughs to both endings and puzzle checks.
+# story_listener_* verify navmesh patrol routes, so staged scare lures (which make the Listener
+# deliberately linger) are switched off with --no-scares; scares have their own scare_* cases.
 
 All of them drive real headless clients through the real protocol; The Listener is
 switched off (--listener-off) so the runs are deterministic.
@@ -41,17 +43,17 @@ CASES["story_sync_timeout"] = {
 
 # The Listener, awake, on the new routes with a silent player (60 s minimum each).
 CASES["story_listener_research"] = {
-    "server": ["--start=labkey", "--debug-listener"],
+    "server": ["--start=labkey", "--debug-listener", "--no-scares"],
     "timeout": 260,
     "bots": [bot("story_listener_patrol", "Quiet", route="research", secs=200, timeout=240)],
 }
 CASES["story_listener_signal"] = {
-    "server": ["--start=txpower", "--debug-listener"],
+    "server": ["--start=txpower", "--debug-listener", "--no-scares"],
     "timeout": 200,
     "bots": [bot("story_listener_patrol", "Quiet", route="signal", secs=150, timeout=180)],
 }
 CASES["story_listener_chamber"] = {
-    "server": ["--start=arm", "--debug-listener"],
+    "server": ["--start=arm", "--debug-listener", "--no-scares"],
     "timeout": 200,
     "bots": [bot("story_listener_patrol", "Quiet", route="chamber", secs=150, timeout=180)],
 }

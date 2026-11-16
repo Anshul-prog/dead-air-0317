@@ -1569,6 +1569,167 @@ def _(r):
 
 
 # --------------------------------------------------------------------------
+# Scares (scripts/client/scare_fx.gd). Peaks are kept at or below -3.7 dBFS (0.65)
+# and every scare plays at volume_db <= 0, well under the Master limiter.
+# --------------------------------------------------------------------------
+
+SCARE_PEAK = 0.65
+
+
+@snd("scare_sting_1", SCARE_PEAK)
+def _(r):
+    """Reverse-swell into a dissonant string cluster: the 'you turned around' sting."""
+    n = N(2.2)
+    t = T(n)
+    x = np.zeros(n)
+    sw = N(0.55)
+    swell = fftfilt(white(sw, r), 500, 7000, 2, wrap=False) * np.linspace(0, 1, sw) ** 3
+    place(x, unit(swell), 0, 0.55)
+    at = sw
+    m = n - at
+    env = np.minimum(1, T(m) / 0.01) * np.exp(-T(m) / 0.7)
+    cl = sum(bowed(m, f, r, 6.0) * g for f, g in ((1244.5, 1.0), (1318.5, 0.9), (1864.7, 0.6), (622.3, 0.7)))
+    place(x, unit(cl) * env, at, 0.8)
+    place(x, thump(0.5, 70, 32, 0.12, curve=0.4), at, 0.7)
+    return softclip(reverb(x, 1.8, 0.35, 5000, tail=0.6), 1.2)[:n]
+
+
+@snd("scare_sting_2", SCARE_PEAK)
+def _(r):
+    """Metal stab: struck plate + screech partials + sub hit."""
+    n = N(1.8)
+    x = np.zeros(n)
+    place(x, metal_hit(1.6, 92, PLATE, r, 0.6, 0.45, 0.6, 1.0), 0, 0.9)
+    m = N(1.0)
+    scr = np.sin(TAU * phase(sweep(m, 2350, 2120))) + 0.7 * np.sin(TAU * phase(sweep(m, 2490, 2210)))
+    place(x, scr * np.exp(-T(m) / 0.25) * np.minimum(1, T(m) / 0.004), 0, 0.12)
+    place(x, thump(0.6, 95, 30, 0.15, curve=0.3), 0, 1.0)
+    return softclip(reverb(fftfilt(x, 30, 9000, 2), 1.6, 0.3, 4000, tail=0.5), 1.3)[:n]
+
+
+@snd("scare_sting_3", SCARE_PEAK)
+def _(r):
+    """Low cluster swell with a sub drop - no transient (the 'something is there' sting)."""
+    n = N(2.6)
+    t = T(n)
+    env = np.clip(t / 0.9, 0, 1) ** 2 * np.exp(-np.clip(t - 1.0, 0, None) / 0.6)
+    low = drone_voice(n, 2.6, 55.0, r) + drone_voice(n, 2.6, 58.27, r, voices=2) + 0.6 * drone_voice(n, 2.6, 82.4, r, voices=2)
+    x = unit(fftfilt(low, 30, 700, 2, wrap=False)) * env
+    x += 0.35 * bowed(n, 932.3, r, 3.0) * env
+    drop = np.sin(TAU * phase(sweep(n, 70, 28))) * env
+    x += 0.5 * drop
+    return softclip(reverb(x, 2.2, 0.3, 3000, tail=0.4), 1.3)[:n]
+
+
+def scare_impact_far(i, r):
+    x = np.zeros(N(1.2))
+    if i == 1:
+        place(x, metal_hit(1.1, 74, SHEET, r, 0.7, 0.4, 0.7, 1.0), 0, 1.0)
+        place(x, thump(0.6, 80, 30, 0.15), 0, 0.9)
+    else:
+        for at, g, f in ((0.0, 1.0, 120), (0.21, 0.6, 128), (0.47, 0.35, 118)):   # something heavy tips over
+            place(x, metal_hit(0.7, f, PLATE, r, 0.35, 0.5, 0.7, 0.8), N(at), g)
+            place(x, thump(0.3, 90, 40, 0.06), N(at), 0.6 * g)
+    x = fftfilt(x, 40, 2200, 2)
+    y = reverb(x, 2.4, 1.2, 2400, tail=1.2)
+    return y[:N(3.0)] * fade(np.ones(min(len(y), N(3.0))), 0.001, 0.5)
+
+
+for _i in (1, 2):
+    reg(f"scare_impact_far_{_i}", (lambda r, i=_i: scare_impact_far(i, r)), SCARE_PEAK)
+
+
+@snd("scare_door_slam", SCARE_PEAK)
+def _(r):
+    n = N(2.0)
+    x = np.zeros(n)
+    place(x, thump(0.5, 110, 34, 0.1, curve=0.4), 0, 1.0)
+    place(x, metal_hit(1.2, 64, SHEET, r, 0.5, 0.5, 0.7, 1.0), 0, 0.8)
+    for _k in range(5):                                                        # frame rattle
+        place(x, unit(modal(0.12, r.uniform(400, 900), BAR, r, 0.04, 0.4, 0.6)), N(r.uniform(0.03, 0.3)), r.uniform(0.1, 0.25))
+    return softclip(reverb(fftfilt(x, 30, 5000, 2), 1.6, 0.45, 3000, tail=0.5), 1.2)[:n]
+
+
+@snd("scare_chair_scrape", SCARE_PEAK)
+def _(r):
+    dur = 1.3
+    res = ((260, 60, 1), (540, 90, 0.8), (1150, 160, 0.5), (2300, 260, 0.2))
+    x = creak_src(dur, r, 45, 70, res, wobble=0.5) * bell(N(dur), 0.45, 0.7)
+    grit = fftfilt(white(N(dur), r), 1500, 6000, 2, wrap=False) * bell(N(dur), 0.45, 0.7)
+    x = unit(x) + 0.25 * unit(grit)
+    place(x, thump(0.12, 120, 60, 0.03), N(dur - 0.15), 0.4)                   # leg settles
+    return reverb(fftfilt(x, 80, 5000, 2), 1.2, 0.35, 4000, tail=0.4)
+
+
+@snd("scare_steam", SCARE_PEAK)
+def _(r):
+    n = N(2.6)
+    t = T(n)
+    env = np.minimum(1, t / 0.03) * np.exp(-t / 0.9) * (0.85 + 0.15 * slow_rand(n, 9.0, r))
+    hiss = fftfilt(white(n, r), 1800, 11000, 2, tilt=0.2, wrap=False) * env
+    place(hiss, thump(0.15, 160, 70, 0.03), 0, 0.5)                            # valve pop
+    return reverb(hiss, 0.9, 0.25, 7000, tail=0.3)[:n]
+
+
+def scare_whisper_close(i, r):
+    dur = (1.6, 2.2)[i - 1]
+    v = garble(dur, 140, r, scale=(1.0, 0.92)[i - 1], voiced=0.0, rate=(4.0, 3.2)[i - 1], bw=2.4)
+    v = fftfilt(v, 500, 8000, 2, tilt=-0.1, wrap=False)
+    breath = fftfilt(white(len(v), r), 300, 2500, 2, wrap=False) * bell(len(v), 0.75 if i == 2 else 0.3, 1.2)
+    x = unit(v) + (0.6 if i == 2 else 0.2) * unit(breath)
+    x *= fade(np.ones(len(x)), 0.12, 0.3)
+    return reverb(x, 0.4, 0.08, 7000, tail=0.15)                               # dry: it is right here
+
+
+for _i in (1, 2):
+    reg(f"scare_whisper_close_{_i}", (lambda r, i=_i: scare_whisper_close(i, r)), 0.5)
+
+
+def scare_radio_burst(i, r):
+    dur = (2.6, 3.2, 3.8)[i - 1]
+    f0 = (118, 196, 102)[i - 1]
+    v = garble(dur - 0.4, f0, r, scale=1.0 if f0 < 150 else 1.15, rate=(5.4, 4.6, 3.9)[i - 1], breath=0.2)
+    n = N(dur)
+    body = np.zeros(n)
+    place(body, v, N(0.2), 1.0, wrap=False)
+    x = radio_fx(body, r, static=(0.45, 0.55, 0.5)[i - 1])
+    burst = static_bed(N(0.2), r)
+    place(x, unit(burst), 0, 0.8, wrap=False)                                  # the burst that makes you jump
+    x *= fade(np.ones(n), 0.002, 0.05)
+    return x
+
+
+for _i in (1, 2, 3):
+    reg(f"scare_radio_burst_{_i}", (lambda r, i=_i: scare_radio_burst(i, r)), SCARE_PEAK)
+
+
+@snd("scare_tile_drop", SCARE_PEAK)
+def _(r):
+    n = N(1.6)
+    x = np.zeros(n)
+    place(x, unit(modal(0.4, 1350, (1, 1.48, 2.3, 3.1, 4.4), r, 0.06, 0.6, 0.9)), 0, 0.8)
+    place(x, thump(0.12, 180, 90, 0.02), 0, 0.6)
+    shards = fftfilt(white(N(0.6), r) * grain_env(N(0.6), 26, r, (0.002, 0.01)), 2500, 10000, 2, wrap=False)
+    place(x, unit(shards) * np.exp(-T(N(0.6)) / 0.18), N(0.01), 0.6)
+    for at, g in ((0.32, 0.3), (0.55, 0.15)):                                  # fragments skitter
+        place(x, unit(modal(0.15, r.uniform(1800, 2600), (1, 1.6, 2.4), r, 0.03, 0.5, 1.0)), N(at), g)
+    return reverb(x, 1.3, 0.4, 6000, tail=0.5)[:n]
+
+
+@snd("scare_lamp_creak", SCARE_PEAK)
+def _(r):
+    n = N(3.4)
+    x = np.zeros(n)
+    res = ((330, 50, 1), (720, 90, 0.8), (1500, 160, 0.4))
+    for k, at in enumerate((0.0, 1.15, 2.25)):                                  # one creak per swing, dying
+        m = N(0.7)
+        c = creak_src(0.7, r, 18, 30, res, wobble=0.4) * bell(m, 0.5, 1.0)
+        place(x, unit(c), N(at), 0.9 * (0.75 ** k))
+        place(x, unit(modal(0.3, 2100, BAR, r, 0.05, 0.3, 0.8)), N(at + 0.35), 0.08 * (0.75 ** k))   # chain link
+    return reverb(fftfilt(x, 100, 4500, 2), 1.4, 0.4, 4000, tail=0.4)[:n]
+
+
+# --------------------------------------------------------------------------
 # Driver
 # --------------------------------------------------------------------------
 

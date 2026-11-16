@@ -12,6 +12,7 @@ var values: Dictionary = {
 	"mouse_sensitivity": 0.25, "fov": 85.0,
 	"resolution": 2, "display_mode": 1,   # 0 windowed, 1 borderless fullscreen, 2 exclusive fullscreen
 	"vsync": true, "quality": 1, "subtitles": true, "camera_shake": true, "hud_scale": 1.0, "hud_opacity": 1.0,
+	"reduce_intense_effects": false,   # scares: no sudden flashes / jolts, quieter stings, lights dim instead of cut
 	"player_name": "", "role": 0, "backend_url": "", "client_id": "",
 }
 var headless := false

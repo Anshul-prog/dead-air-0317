@@ -11,6 +11,7 @@ var session: ServerSession
 var facility: Facility
 var listener: ListenerAI
 var story: StoryDirector
+var scares: ScareDirector
 var debug_listener := false
 
 var _snap_accum := 0.0
@@ -50,6 +51,10 @@ func begin(load_save: bool) -> void:
 	story.name = "Story"
 	add_child(story)
 	story.setup(self)
+	scares = ScareDirector.new()
+	scares.name = "Scares"
+	add_child(scares)
+	scares.setup(self)
 	for rec in session.all_records():
 		_init_loadout(rec)
 		_place(rec, "start")
@@ -662,7 +667,7 @@ func make_checkpoint(id: String, announce: bool = true) -> void:
 	_checkpoint = {
 		"version": 1, "checkpoint": id, "game": GameState.snapshot(),
 		"world": _json_keys(facility.dump_states()), "players": players,
-		"story": story.save(), "listener": listener.save(),
+		"story": story.save(), "listener": listener.save(), "scares": scares.save(),
 	}
 	save_to_disk()
 	if announce:
@@ -692,6 +697,7 @@ func _restore_checkpoint(announce: bool) -> void:
 	NoiseManager.clear()
 	story.load_save(cp.get("story", {}))
 	listener.load_save(cp.get("listener", {}))
+	scares.load_save(cp.get("scares", {}))
 	var saved := {}
 	for p: Dictionary in cp.get("players", []):
 		saved[String(p.pid)] = p

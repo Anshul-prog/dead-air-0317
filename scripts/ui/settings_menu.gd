@@ -95,6 +95,7 @@ func _build_game(page: VBoxContainer) -> void:
 	_slider_row(page, "HUD scale", "hud_scale", 0.8, 1.3, 0.05, func(v: float) -> String: return "%d%%" % roundi(v * 100.0))
 	_slider_row(page, "HUD opacity", "hud_opacity", 0.4, 1.0, 0.05, func(v: float) -> String: return "%d%%" % roundi(v * 100.0))
 	_toggle_row(page, "Camera shake", "camera_shake")
+	_toggle_row(page, "Reduce intense effects", "reduce_intense_effects")
 
 
 func _build_controls(page: VBoxContainer) -> void:
