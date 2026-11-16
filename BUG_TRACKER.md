@@ -109,3 +109,12 @@ Also fixed: server log noise "Unable to send packet on channel 0" when several c
 the same frame (`ServerSession.live_peers()` now filters closed sockets before every send).
 BUG-007 (intermittent `qa_listener_team`, 4/5 passes) stays open, Low: timing-dependent test of an
 AI that now roams freely; no incorrect game behaviour has been identified.
+
+---
+**2026-11-16 — playtest milestone (orchestrator).**
+- BUG-008 (Low, Open): `story_silence` failed once in a full run ("team window (4 s) was not announced"; follower's panel B was armed but the lead never saw the 4 s co-op window notice), then passed 3/3 in isolation. Unexplained; the scenario now logs the last notifications on failure so a recurrence can be diagnosed.
+- BUG-009 (Fixed, test): `scare_tune` compared total time over different distances (dominated by the fixed listen pause), so the chapter speed-up did not show. It now compares the replicated investigation speed: zone 2 2.76 m/s, zone 4 3.36 m/s.
+- BUG-010 (Fixed, test): `story_listener_*` patrol cases failed when a staged scare lure made the Listener linger on purpose; they now run with `--no-scares` (scares have their own cases).
+- BUG-011 (Fixed): solo client could join another server already listening on its random port; it now checks the session id in the welcome and retries.
+- BUG-012 (Fixed): every test and online session left a save file in the player's save folder; tests now use `--save-dir`, online sessions delete their save at shutdown.
+- BUG-013 (Fixed): furniture colliders occluded sound like walls (the Listener became partly deaf, `qa_listener_team` failed most runs); props now use their own physics layer (L_PROP) that blocks movement but not noise.

@@ -67,7 +67,11 @@ func _lead() -> void:
 	# Team sync: stand at panel A; the follower arms B when it sees us there.
 	await go([[40, 21], [33, 21]])
 	await check(await bot.wait_until(func() -> bool: return bool(bot.state_of(&"sync_b").get("armed", false)), 60.0), "follower never armed panel B")
-	await check(notify_containing("within 4 seconds"), "team window (4 s) was not announced")
+	var _notes: Array = []
+	for e: Array in bot.events:
+		if e[0] == &"notify":
+			_notes.append(String(e[1].get("text", "")))
+	await check(notify_containing("within 4 seconds"), "team window (4 s) was not announced; notifies: %s" % str(_notes.slice(-5)))
 	await use(&"sync_a", func() -> bool: return flag(&"relay_synced"), "arm panel A", 6.0)
 	await expect_obj("txkey")
 	await go([[39, 21]])

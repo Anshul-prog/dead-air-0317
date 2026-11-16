@@ -45,14 +45,17 @@ def _compare_tuning():
     vals = {}
     for i in (1, 2):
         text = (LOGS / "scare_tune" / f"stage{i}" / "bot_T.log").read_text(errors="replace")
-        m = re.search(r"TUNE_RESULT t=([\d.]+) d0=([\d.]+) t8=([\d.]+) checkpoint=(\w+)", text)
+        m = re.search(r"TUNE_RESULT t=([\d.]+) d0=([\d.]+) t8=([\d.]+) checkpoint=(\w+) speed=([\d.]+)", text)
         if not m:
             raise AssertionError(f"stage {i}: no TUNE_RESULT")
-        vals[m.group(4)] = (float(m.group(1)), float(m.group(2)), float(m.group(3)))
+        vals[m.group(4)] = (float(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(5)))
     z2, z4 = vals.get("admin"), vals.get("signal")
     print(f"    zone 2 tuning: {z2[0]:.2f} s for {z2[1]:.1f} m ({z2[2]:.2f} s / 8 m); "
           f"zone 4 tuning: {z4[0]:.2f} s for {z4[1]:.1f} m ({z4[2]:.2f} s / 8 m)")
-    if not z4[2] < z2[2]:
+    # Compare the measured investigation speed: total time over different distances is
+    # dominated by the fixed listen pause and acceleration, so it is not a fair metric.
+    print(f"    investigate speed: zone 2 {z2[3]:.2f} m/s, zone 4 {z4[3]:.2f} m/s")
+    if not z4[3] > z2[3] + 0.05:
         raise AssertionError("zone 4 tuning is not faster than zone 2 tuning")
 
 

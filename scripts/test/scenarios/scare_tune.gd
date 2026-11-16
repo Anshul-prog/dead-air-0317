@@ -42,7 +42,12 @@ func run() -> void:
 	var impact: Vector3 = bot.noises_of(&"distraction")[0].pos
 	var d0 := flat(l_pos(), impact)
 	var trace: Array[String] = []
+	# Travel speed while investigating (server-replicated), independent of the distance
+	# and of the fixed stop-and-listen pause before it sets off.
+	var peak := [0.0]
 	var ok: bool = await bot.wait_until(func() -> bool:
+		if l_state() == LS.INVESTIGATE and bot.listener.size() >= 4:
+			peak[0] = maxf(peak[0], float(bot.listener[3]))
 		if trace.is_empty() or not trace[-1].begins_with(l_state_name() + "@"):
 			trace.append("%s@%.2f d%.1f a%.2f" % [l_state_name(), (now_ms() - t0) / 1000.0, flat(l_pos(), impact), l_alert()])
 		# Arrived = it reached its investigation point (SEARCH begins there) or is on top of the impact.
@@ -51,5 +56,5 @@ func run() -> void:
 	await check(ok, "the Listener never reached the impact (state %s, %.1f m away)" % [l_state_name(), flat(l_pos(), impact)])
 	var t := (now_ms() - t0) / 1000.0
 	var t8 := t * 8.0 / maxf(d0, 1.0)
-	print("TUNE_RESULT t=%.2f d0=%.2f t8=%.2f checkpoint=%s" % [t, d0, t8, GameState.data.checkpoint])
-	detail = "checkpoint %s: reached the impact %.1f m away in %.2f s (%.2f s per 8 m)" % [GameState.data.checkpoint, d0, t, t8]
+	print("TUNE_RESULT t=%.2f d0=%.2f t8=%.2f checkpoint=%s speed=%.2f" % [t, d0, t8, GameState.data.checkpoint, peak[0]])
+	detail = "checkpoint %s: reached the impact %.1f m away in %.2f s (%.2f s per 8 m), investigate speed %.2f m/s" % [GameState.data.checkpoint, d0, t, t8, peak[0]]
