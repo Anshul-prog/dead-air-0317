@@ -272,6 +272,12 @@ func _on_match_started(data: Dictionary) -> void:
 	game.name = "Game"
 	add_child(game)
 	game.start(data, self)
+	if Config.cmd_args().has("demo"):
+		# Promo / QA aid: the client plays the first zones by itself (see demo_driver.gd).
+		var drv: Node = (load("res://scripts/client/demo_driver.gd") as Script).new()
+		drv.name = "DemoDriver"
+		add_child(drv)
+		drv.call(&"begin", game, self)
 
 
 func _on_disconnected() -> void:

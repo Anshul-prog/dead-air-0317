@@ -72,7 +72,7 @@ story_sync_timeout
 ### 2026-11-12 19:22:51  `python tests/run_tests.py qa_hostile_`  (exit 1, 49 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 2 case(s)
 
 [FAIL] qa_hostile_typeflood  (19.2s)
@@ -90,7 +90,7 @@ Running 2 case(s)
 ### 2026-11-12 19:25:28  `python tests/run_tests.py qa_lobby`  (exit 0, 60 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 4 case(s)
 
 [PASS] qa_lobby_rules  (18.4s)
@@ -119,7 +119,7 @@ Running 4 case(s)
 ### 2026-11-13 00:07:50  `python tests/run_tests.py qa_hostile`  (exit 1, 91 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 3 case(s)
 
 [PASS] qa_hostile  (42.5s)
@@ -144,7 +144,7 @@ Running 3 case(s)
 ### 2026-11-13 00:11:24  `python tests/run_tests.py qa_sync`  (exit 1, 126 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 1 case(s)
 
 [FAIL] qa_sync  (126.1s)
@@ -160,7 +160,7 @@ Running 1 case(s)
 ### 2026-11-13 00:13:54  `python tests/run_tests.py qa_sync`  (exit 1, 126 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 1 case(s)
 
 [FAIL] qa_sync  (125.9s)
@@ -176,7 +176,7 @@ Running 1 case(s)
 ### 2026-11-13 00:16:04  `python tests/run_tests.py qa_sync`  (exit 0, 37 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 1 case(s)
 
 [PASS] qa_sync  (36.7s)
@@ -192,7 +192,7 @@ Running 1 case(s)
 ### 2026-11-13 00:18:08  `python tests/run_tests.py qa_slice`  (exit 1, 175 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 1 case(s)
 
 [FAIL] qa_slice  (174.6s)
@@ -206,7 +206,7 @@ Running 1 case(s)
 ### 2026-11-13 00:24:13  `python tests/run_tests.py qa_slice`  (exit 0, 75 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 1 case(s)
 
 [PASS] qa_slice  (74.8s)
@@ -220,7 +220,7 @@ Running 1 case(s)
 ### 2026-11-13 00:26:30  `python tests/run_tests.py qa_listener_team`  (exit 1, 51 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 1 case(s)
 
 [FAIL] qa_listener_team  (50.7s)
@@ -234,7 +234,7 @@ Running 1 case(s)
 ### 2026-11-13 00:27:35  `python tests/run_tests.py qa_listener_team`  (exit 0, 48 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 1 case(s)
 
 [PASS] qa_listener_team  (47.4s)
@@ -248,7 +248,7 @@ Running 1 case(s)
 ### 2026-11-13 00:28:33  `python tests/run_tests.py qa_listener_team`  (exit 0, 27 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 1 case(s)
 
 [PASS] qa_listener_team  (26.4s)
@@ -262,7 +262,7 @@ Running 1 case(s)
 ### 2026-11-13 00:29:52  `python tests/run_tests.py qa_hiding`  (exit 0, 40 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 1 case(s)
 
 [PASS] qa_hiding  (40.1s)
@@ -276,7 +276,7 @@ Running 1 case(s)
 ### 2026-11-13 00:31:23  `python tests/run_tests.py qa_wipe`  (exit 1, 125 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 3 case(s)
 
 [FAIL] qa_wipe  (17.3s)
@@ -298,7 +298,7 @@ Running 3 case(s)
 ### 2026-11-13 00:33:49  `python tests/run_tests.py qa_wipe_downs`  (exit 0, 26 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 1 case(s)
 
 [PASS] qa_wipe_downs  (26.0s)
@@ -312,7 +312,7 @@ Running 1 case(s)
 ### 2026-11-13 00:34:15  `python tests/run_tests.py qa_wipe`  (exit 1, 130 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 3 case(s)
 
 [FAIL] qa_wipe  (18.6s)
@@ -334,7 +334,7 @@ Running 3 case(s)
 ### 2026-11-13 00:36:35  `python tests/run_tests.py qa_wipe`  (exit 0, 130 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 3 case(s)
 
 [PASS] qa_wipe  (18.8s)
@@ -356,7 +356,7 @@ Running 3 case(s)
 ### 2026-11-13 00:39:05  `python tests/run_tests.py qa_lifecycle`  (exit 1, 108 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 1 case(s)
 
 [FAIL] qa_lifecycle_expiry  (107.5s)
@@ -374,7 +374,7 @@ Running 1 case(s)
 ### 2026-11-13 00:40:58  `python tests/run_tests.py qa_lifecycle`  (exit 0, 20 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 1 case(s)
 
 [PASS] qa_lifecycle_expiry  (19.6s)
@@ -389,7 +389,7 @@ Running 1 case(s)
 ### 2026-11-13 00:41:25  `python tests/run_tests.py qa_netcond`  (exit 0, 35 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 1 case(s)
 
 [PASS] qa_netcond  (34.8s)
@@ -403,7 +403,7 @@ Running 1 case(s)
 ### 2026-11-13 00:42:18  `python tests/run_tests.py qa_soak`  (exit 1, 268 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 1 case(s)
 
 [FAIL] qa_soak  (267.7s)
@@ -424,7 +424,7 @@ Running 1 case(s)
 ### 2026-11-13 00:46:53  `python tests/run_tests.py qa_soak`  (exit 0, 195 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 1 case(s)
 
 [PASS] qa_soak  (195.2s)
@@ -441,7 +441,7 @@ Running 1 case(s)
 ### 2026-11-13 00:50:16  `python tests/run_tests.py connect_ noise coop_revive online_ listener`  (exit 1, 821 s)
 
 ```
-Godot: C:\Users\yansh\OneDrive\Desktop\dead_air\tools\godot\Godot_v4.7.2-stable_win64_console.exe
+Godot: tools/godot/Godot_v4.7.2-stable_win64_console.exe
 Running 14 case(s)
 
 [PASS] connect_1  (8.1s)

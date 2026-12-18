@@ -100,5 +100,5 @@ headless bot clients on loopback. Scenarios: `scripts/test/scenarios/*.gd` (exte
 `BotScenario`); extra cases: `tests/cases_*.py`. Server dev flags: `--no-auth`,
 `--start=<story step>`, `--listener-off`, `--debug-listener`, `--test-hooks`
 (chat commands `/down`, `/checkpoint`, `/listener_here`), `--reconnect-window=`,
-`--empty-timeout=`, `--countdown=`. Client dev flags: `--autosolo`, `--connect=host:port`,
+`--empty-timeout=`, `--countdown=`. Client dev flags: `--autosolo`, `--demo` (the client plays the first zones by itself through the real input pipeline; used with `--write-movie` for clips), `--connect=host:port`,
 `--screenshot=<png> --shot-delay= --shot-pos=x,z --shot-yaw=`, `--debug` (F3 overlay).

@@ -10,3 +10,6 @@ tests/logs/
 __pycache__/
 .env
 tools/export_templates/
+post_assets/
+*.avi
+*.mp4

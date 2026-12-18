@@ -20,7 +20,7 @@ var headless := false
 
 func _ready() -> void:
 	# Screenshot/automation runs keep the window as launched and never touch settings.
-	headless = DisplayServer.get_name() == "headless" or Config.cmd_args().has("screenshot")
+	headless = DisplayServer.get_name() == "headless" or Config.cmd_args().has("screenshot") or Config.cmd_args().has("demo")
 	load_settings()
 	if String(values.client_id) == "":
 		values.client_id = "%08x%08x" % [randi(), randi()]
@@ -59,7 +59,7 @@ func load_settings() -> void:
 
 
 func save_settings() -> void:
-	if Config.cmd_args().has("bot") or Config.cmd_args().has("screenshot"):
+	if Config.cmd_args().has("bot") or Config.cmd_args().has("screenshot") or Config.cmd_args().has("demo"):
 		return   # automated test clients never touch the player's settings
 	var cf := ConfigFile.new()
 	for key: String in values:
